@@ -7,12 +7,15 @@ description: >-
   runs a pre-market scan of daily closes (20-day closing-high breakout, bull
   flag, reclaimed the 20-day average, oversold, oversold bounce) and an
   intraday opening-range breakout scan on 5-minute bars, then writes
-  trader/watchlist.json for trader-news and trader-entry. Free Yahoo data,
+  trader/watchlist.json for trader-news and trader-entry. Also scans the
+  Australian market (--market asx, ASX company directory, Sydney hours) and
+  India's NSE (--market nse, NSE equity list, IST hours). Free Yahoo data,
   bar by bar. Use when the user says "scan the market", "find me setups",
   "what is breaking out", "opening range breakouts", "scan for bull flags",
   "oversold stocks", "pre-market scan", "build my watchlist", "what should I
-  look at today", or at the start of a trading day before /trader-news.
-argument-hint: "[universe | daily | orb] [--at HH:MM]"
+  look at today", "scan the ASX", "scan Indian stocks", "scan the NSE", or at
+  the start of a trading day before /trader-news.
+argument-hint: "[universe | daily | orb] [--market us|asx|nse] [--at HH:MM]"
 ---
 
 # trader-scanner
@@ -48,7 +51,8 @@ reason is one plain line).
 | --- | --- |
 | `trader/universe.txt` | written by `universe`: one `SYMBOL\|Name` a line, read by `daily` and `orb` |
 | `trader/watchlist.json` | written by `daily` and `orb`: `mode`, `as_of`, `universe`, `scanned`, `failed`, `hits[]`. trader-news and trader-entry read `hits[].symbol` |
-| `trader/config.json` | read by `orb`: `no_entries_after` (default 15:30) |
+| `trader/universe-asx.txt`, `trader/universe-nse.txt` | the same, written by `universe --market asx` / `--market nse` |
+| `trader/config.json` | read by `orb`: `no_entries_after` (default 15:30; NSE 15:00). Read by every command: `market` (`us`, `asx` or `nse`) when `--market` is not given |
 
 ## The universe
 
@@ -139,6 +143,48 @@ are in the calendar.
 - Partial results are said as partial: "Fetched 4,980 of 5,259 charts (279
   failed or had no data)". Never round a partial scan up to "the whole market".
 - NYSE holidays and early closes for 2026 and 2027 (nyse.com, read 2026-10-13).
+
+## Other markets: ASX and NSE India
+
+`--market asx` or `--market nse` on any command (or `"market": "asx"` in
+`trader/config.json`) switches the list, the clock, the calendar and the
+defaults. The US stays the default and works exactly as above.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scan.py" universe --market asx    # -> trader/universe-asx.txt
+python3 "${CLAUDE_SKILL_DIR}/scan.py" daily --market asx       # Sydney time
+python3 "${CLAUDE_SKILL_DIR}/scan.py" orb --market nse          # after 9:35 AM IST
+python3 "${CLAUDE_SKILL_DIR}/scan.py" orb --market asx --symbols BHP,CBA,CSL --at 10:45
+```
+
+| | ASX (`asx`) | NSE India (`nse`) |
+| --- | --- | --- |
+| list | ASX company directory (asx.api.markitdigital.com), plain codes of 3 to 6 letters or digits | NSE `EQUITY_L.csv` (archives.nseindia.com), EQ series only: BE / BZ are trade for trade, no intraday |
+| tickers | `BHP`, Yahoo gets `BHP.AX` | `RELIANCE`, `M&M`; Yahoo gets `RELIANCE.NS` |
+| session | 10:00 to 16:00 Sydney time (AEST / AEDT, the tool works out daylight saving) | 9:15 to 15:30 IST |
+| opening range (15 min) | 10:00 to 10:15; first orb after 10:20 | 9:15 to 9:30; first orb after 9:35 |
+| no new entries after | 15:30 | 15:00 |
+| price floor | A$1 | Rs 50 |
+| daily volume floor | 500,000 shares | 200,000 shares |
+| holidays | the 2026 ASX list and the 2:10 PM closes of 24 and 31 December | none built in |
+
+Things to know:
+
+- The ASX opens in five groups between 10:00:00 and 10:09:45 by ticker, so
+  the first 5-minute bar is the opening auction for most stocks. The 15-minute
+  range covers all of it.
+- NSE holidays are not listed. On a closed weekday Yahoo has no bars, and orb
+  says no chart had a full session that day.
+- Yahoo often leaves the newest ASX or NSE daily bar blank for hours after the
+  close. `daily` fills that one bar from Yahoo's quote, only when the quote is
+  from the same day, at or after the close.
+- Only this skill and trader-timemachine know these markets so far. The
+  others (news, entry, exit, budget, risk, broker, alerts) still assume the US
+  market and an Alpaca account. Alpaca does not trade ASX or NSE stocks, so
+  nothing in this pack can place an Australian or Indian order.
+
+Tested on 30 Nov 2026, live: 1,833 ASX codes (246 past the daily filters, 65
+with a setup) and 2,431 NSE stocks (847 past the filters, 301 with a setup).
 
 ## Steps
 

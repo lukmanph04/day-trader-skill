@@ -125,6 +125,60 @@ OPEN = datetime.time(9, 30)
 CLOSE = datetime.time(16, 0)
 EARLY = datetime.time(13, 0)
 
+# ASX trading calendar 2026 (asx.com.au). Anzac Day 2026 falls on a Saturday and is not moved.
+ASX_HOLIDAYS = {
+    "2026-01-01": "New Year's Day",
+    "2026-01-26": "Australia Day",
+    "2026-04-03": "Good Friday",
+    "2026-04-06": "Easter Monday",
+    "2026-06-08": "King's Birthday",
+    "2026-12-25": "Christmas Day",
+    "2026-12-28": "Boxing Day (observed)",
+}
+ASX_EARLY_CLOSE = {  # 2:10 p.m. Sydney
+    "2026-12-24": "Christmas Eve",
+    "2026-12-31": "New Year's Eve",
+}
+
+ASX_URL = "https://asx.api.markitdigital.com/asx-research/1.0/companies/directory/file"
+NSE_URL = "https://archives.nseindia.com/content/equities/EQUITY_L.csv"
+ASX_FILE = "asx-companies.csv"
+NSE_FILE = "EQUITY_L.csv"
+
+# --market: the exchange, its clock and its defaults. "us" is the original behaviour.
+# ASX and NSE holidays: only the list above for the ASX, none built in for the NSE. On a closed
+# weekday Yahoo has no bars for the day, and the orb scan says that no chart was usable.
+MARKETS = {
+    "us": {"key": "us", "name": "US", "city": "New York", "tz": "ET", "offsets": (-4, -5),
+           "open": datetime.time(9, 30), "close": datetime.time(16, 0), "early": datetime.time(13, 0),
+           "holidays": NYSE_HOLIDAYS, "early_close": NYSE_EARLY_CLOSE, "holiday_name": "NYSE holiday",
+           "suffix": "", "currency": "$", "min_price": 5.0, "min_volume": 1000000, "until": "15:30",
+           "universe": "trader/universe.txt", "replay": "10:15"},
+    "asx": {"key": "asx", "name": "ASX", "city": "Sydney", "tz": "Sydney time", "offsets": (11, 10),
+            "open": datetime.time(10, 0), "close": datetime.time(16, 0), "early": datetime.time(14, 10),
+            "holidays": ASX_HOLIDAYS, "early_close": ASX_EARLY_CLOSE, "holiday_name": "ASX holiday",
+            "suffix": ".AX", "currency": "A$", "min_price": 1.0, "min_volume": 500000, "until": "15:30",
+            "universe": "trader/universe-asx.txt", "replay": "10:45"},
+    "nse": {"key": "nse", "name": "NSE India", "city": "Mumbai", "tz": "IST", "offsets": (5.5,),
+            "open": datetime.time(9, 15), "close": datetime.time(15, 30), "early": datetime.time(15, 30),
+            "holidays": {}, "early_close": {}, "holiday_name": "NSE holiday",
+            "suffix": ".NS", "currency": "Rs ", "min_price": 50.0, "min_volume": 200000, "until": "15:00",
+            "universe": "trader/universe-nse.txt", "replay": "10:00"},
+}
+MARKET = MARKETS["us"]
+
+
+def set_market(name):
+    """Point the clock, calendar and defaults at one exchange: us, asx or nse."""
+    global MARKET, OPEN, CLOSE, EARLY, DEFAULT_UNIVERSE
+    key = (name or "us").lower()
+    if key not in MARKETS:
+        raise ScanError("--market wants one of: %s" % ", ".join(MARKETS))
+    MARKET = MARKETS[key]
+    OPEN, CLOSE, EARLY = MARKET["open"], MARKET["close"], MARKET["early"]
+    DEFAULT_UNIVERSE = MARKET["universe"]
+    return MARKET
+
 SETUPS = [
     ("breakout_20d", "20-day closing-high breakout"),
     ("bull_flag", "bull flag"),
@@ -147,10 +201,25 @@ def _nth_sunday(year, month, n):
     return d + datetime.timedelta(weeks=n - 1)
 
 
+def sydney_offset(utc):
+    """Hours from UTC for Sydney: +11 in daylight time (AEDT), +10 otherwise (AEST).
+    AEDT runs from 2:00 a.m. AEST on the first Sunday of October to 3:00 a.m. AEDT on
+    the first Sunday of April; both changes are 16:00 UTC on the Saturday before."""
+    y = utc.year
+    std = datetime.datetime.combine(_nth_sunday(y, 4, 1) - datetime.timedelta(days=1), datetime.time(16, 0))
+    dst = datetime.datetime.combine(_nth_sunday(y, 10, 1) - datetime.timedelta(days=1), datetime.time(16, 0))
+    naive = utc.replace(tzinfo=None)
+    return 10 if std <= naive < dst else 11
+
+
 def eastern_offset(utc):
-    """Hours from UTC for New York: -4 in daylight time, -5 otherwise.
-    DST runs from 2:00 a.m. on the second Sunday of March to 2:00 a.m. on the
-    first Sunday of November (US rule since 2007)."""
+    """Hours from UTC for the market's city. New York (the default): -4 in daylight time,
+    -5 otherwise; DST runs from 2:00 a.m. on the second Sunday of March to 2:00 a.m. on the
+    first Sunday of November (US rule since 2007). Sydney: see sydney_offset. India: +5:30."""
+    if MARKET["key"] == "nse":
+        return 5.5
+    if MARKET["key"] == "asx":
+        return sydney_offset(utc)
     y = utc.year
     start = datetime.datetime.combine(_nth_sunday(y, 3, 2), datetime.time(7, 0))   # 2:00 EST
     end = datetime.datetime.combine(_nth_sunday(y, 11, 1), datetime.time(6, 0))    # 2:00 EDT
@@ -159,15 +228,17 @@ def eastern_offset(utc):
 
 
 def to_eastern(utc):
+    """UTC -> naive local time of the market (New York unless --market says otherwise)."""
     return utc.replace(tzinfo=None) + datetime.timedelta(hours=eastern_offset(utc))
 
 
 def eastern_to_utc(local):
-    for off in (-4, -5):
+    offs = MARKET["offsets"]
+    for off in offs:
         utc = local - datetime.timedelta(hours=off)
         if eastern_offset(utc) == off:
             return utc
-    return local + datetime.timedelta(hours=5)
+    return local - datetime.timedelta(hours=offs[-1])
 
 
 def ts_to_eastern(ts):
@@ -183,7 +254,7 @@ def parse_now(text):
     try:
         dt = datetime.datetime.fromisoformat(t)
     except ValueError:
-        raise ScanError('--now wants a time like "2026-10-19 10:15" (New York) or ...Z (UTC)')
+        raise ScanError('--now wants a time like "2026-10-19 10:15" (%s) or ...Z (UTC)' % MARKET["city"])
     if dt.tzinfo is None:
         return eastern_to_utc(dt)
     return (dt - dt.utcoffset()).replace(tzinfo=None)
@@ -192,26 +263,26 @@ def parse_now(text):
 def parse_hhmm(text, flag="--at"):
     m = re.match(r"^\s*(\d{1,2}):(\d{2})\s*$", text or "")
     if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
-        raise ScanError("%s wants a New York time like 10:15" % flag)
+        raise ScanError("%s wants a %s time like %s" % (flag, MARKET["city"], MARKET["replay"]))
     return datetime.time(int(m.group(1)), int(m.group(2)))
 
 
 def trading_day(d):
-    """(is_trading_day, reason). Weekends and the NYSE holiday list."""
+    """(is_trading_day, reason). Weekends and the market's holiday list."""
     if d.weekday() >= 5:
         return False, "weekend"
-    name = NYSE_HOLIDAYS.get(d.isoformat())
+    name = MARKET["holidays"].get(d.isoformat())
     if name:
-        return False, "NYSE holiday: " + name
+        return False, "%s: %s" % (MARKET["holiday_name"], name)
     return True, ""
 
 
 def session(d):
-    """(open_time, close_time) in New York time, or None if closed all day."""
+    """(open_time, close_time) in the market's local time, or None if closed all day."""
     ok, _ = trading_day(d)
     if not ok:
         return None
-    return OPEN, (EARLY if d.isoformat() in NYSE_EARLY_CLOSE else CLOSE)
+    return OPEN, (EARLY if d.isoformat() in MARKET["early_close"] else CLOSE)
 
 
 def clock_label(t):
@@ -222,6 +293,16 @@ def clock_label(t):
 
 def day_label(d):
     return "%s %s" % (d.strftime("%a"), d.isoformat())
+
+
+def _minus(t, minutes):
+    """time minus a few minutes (same day)."""
+    return (datetime.datetime.combine(datetime.date(2000, 1, 1), t) - datetime.timedelta(minutes=minutes)).time()
+
+
+def _hm(t):
+    """time -> '9:30' (no AM/PM), as the messages always said."""
+    return "%d:%02d" % (t.hour % 12 or 12, t.minute)
 
 
 # ---------------------------------------------------------------- network
@@ -268,16 +349,27 @@ def yahoo_get(path):
 
 
 def to_yahoo(sym):
+    """Our ticker -> Yahoo's. US: BRK.B -> BRK-B. ASX / NSE: BHP -> BHP.AX, RELIANCE -> RELIANCE.NS."""
+    sfx = MARKET["suffix"]
+    if sfx:
+        s = sym.upper()
+        return s if s.endswith(sfx) else s + sfx
     return sym.upper().replace(".", "-")
+
+
+def _q(sym):
+    """URL-safe ticker: NSE's M&M -> M%26M. Plain US tickers come out unchanged."""
+    import urllib.parse
+    return urllib.parse.quote(sym, safe=".-^=")
 
 
 def spark_path(symbols, rng, interval):
     return "/v7/finance/spark?symbols=%s&range=%s&interval=%s" % (
-        ",".join(to_yahoo(s) for s in symbols), rng, interval)
+        ",".join(_q(to_yahoo(s)) for s in symbols), rng, interval)
 
 
 def chart_path(sym, rng, interval):
-    return "/v8/finance/chart/%s?range=%s&interval=%s" % (to_yahoo(sym), rng, interval)
+    return "/v8/finance/chart/%s?range=%s&interval=%s" % (_q(to_yahoo(sym)), rng, interval)
 
 
 # ---------------------------------------------------------------- parsing
@@ -480,6 +572,60 @@ def build_universe(texts):
     return sorted(kept.items()), counts, created
 
 
+def _csv_rows(text):
+    import csv
+    import io
+    return list(csv.reader(io.StringIO(text.lstrip("﻿"))))
+
+
+def build_universe_asx(text):
+    """ASX company directory CSV ("ASX code","Company name",...) -> (kept, counts, None).
+    Keeps plain codes of 3 to 6 letters or digits."""
+    rows = _csv_rows(text)
+    hdr_i = next((i for i, r in enumerate(rows) if r and r[0].strip().lower() == "asx code"), None)
+    if hdr_i is None:
+        hdr_i = next((i for i, r in enumerate(rows) if len(r) > 1 and r[1].strip().lower() == "asx code"), None)
+        if hdr_i is None:
+            raise ScanError("not an ASX company directory (no 'ASX code' column)")
+    hdr = [h.strip().lower() for h in rows[hdr_i]]
+    ci, ni = hdr.index("asx code"), hdr.index("company name")
+    kept, counts = {}, {"rows": 0}
+    for r in rows[hdr_i + 1:]:
+        if len(r) <= max(ci, ni):
+            continue
+        counts["rows"] += 1
+        code = r[ci].strip().upper()
+        if not re.match(r"^[A-Z0-9]{3,6}$", code):
+            counts["not a plain code"] = counts.get("not a plain code", 0) + 1
+            continue
+        counts["keep"] = counts.get("keep", 0) + 1
+        kept[code] = " ".join(r[ni].split()).title()
+    return sorted(kept.items()), counts, None
+
+
+def build_universe_nse(text):
+    """NSE EQUITY_L.csv -> (kept, counts, None). Keeps the EQ series (normal intraday
+    trading); BE / BZ and the rest are trade-for-trade, so no day trades."""
+    rows = _csv_rows(text)
+    if not rows or "SYMBOL" not in [h.strip() for h in rows[0]]:
+        raise ScanError("not NSE's EQUITY_L.csv (no SYMBOL column)")
+    hdr = [h.strip().upper() for h in rows[0]]
+    si, ni, ser = hdr.index("SYMBOL"), hdr.index("NAME OF COMPANY"), hdr.index("SERIES")
+    kept, counts = {}, {"rows": 0}
+    for r in rows[1:]:
+        if len(r) <= max(si, ni, ser):
+            continue
+        counts["rows"] += 1
+        series = r[ser].strip().upper()
+        if series != "EQ":
+            k = "series %s" % (series or "blank")
+            counts[k] = counts.get(k, 0) + 1
+            continue
+        counts["keep"] = counts.get("keep", 0) + 1
+        kept[r[si].strip().upper()] = " ".join(r[ni].split())
+    return sorted(kept.items()), counts, None
+
+
 # ---------------------------------------------------------------- daily setups
 
 def rsi(closes, n=14):
@@ -503,7 +649,16 @@ def daily_closes(series, now_utc):
     s = session(today)
     today_done = s is None or now.time() >= s[1]
     out = {}
+    meta = series.get("meta") or {}
+    last_ts = series["t"][-1] if series["t"] else None
     for ts, c in zip(series["t"], series["c"]):
+        if c is None and MARKET["key"] != "us" and ts == last_ts and meta.get("regularMarketTime"):
+            # Yahoo often leaves the newest ASX / NSE daily bar blank for hours after the close.
+            # Fill it from the quote, but only when that quote is from the same day, after the close.
+            q = ts_to_eastern(meta["regularMarketTime"])
+            s_q = session(q.date())
+            if q.date() == ts_to_eastern(ts).date() and s_q and q.time() >= _minus(s_q[1], 1):
+                c = meta.get("regularMarketPrice")
         if c is None:
             continue
         d = ts_to_eastern(ts).date()
@@ -661,25 +816,25 @@ def orb_window(now_utc, at, or_minutes, until, explicit_day=None):
     if at is not None:
         cutoff = datetime.datetime.combine(day, at)
         if explicit_day is None and cutoff > now + datetime.timedelta(seconds=59):
-            raise ScanError("--at %s is later than now (%s ET)." % (at.strftime("%H:%M"), clock_label(now)))
+            raise ScanError("--at %s is later than now (%s %s)." % (at.strftime("%H:%M"), clock_label(now), tz()))
         if cutoff > close_dt:
             raise ScanError("--at %s is after the %s close on %s." % (at.strftime("%H:%M"), clock_label(close_dt),
                                                                        day_label(day)))
     else:
         cutoff = now.replace(second=0, microsecond=0)
         if cutoff >= close_dt:
-            raise ScanError("The market closed at %s ET on %s. Replay the session with --at 10:15."
-                            % (clock_label(close_dt), day_label(day)))
+            raise ScanError("The market closed at %s %s on %s. Replay the session with --at %s."
+                            % (clock_label(close_dt), tz(), day_label(day), MARKET["replay"]))
     if cutoff < first_close:
-        raise ScanError("It is %s ET: the %d-minute opening range runs 9:30 to %s and the first bar after it "
+        raise ScanError("It is %s %s: the %d-minute opening range runs %s to %s and the first bar after it "
                         "closes at %s. Run orb again after %s."
-                        % (clock_label(cutoff), or_minutes, clock_label(range_end), clock_label(first_close),
-                           clock_label(first_close)))
+                        % (clock_label(cutoff), tz(), or_minutes, _hm(OPEN), clock_label(range_end),
+                           clock_label(first_close), clock_label(first_close)))
     if until is not None and cutoff.time() > until:
-        raise ScanError("It is %s ET, after %s, your last time for new entries (no_entries_after): an "
+        raise ScanError("It is %s %s, after %s, your last time for new entries (no_entries_after): an "
                         "opening-range breakout found now is expired. Run orb tomorrow after %s, or replay "
-                        "today with --at 10:15." % (clock_label(cutoff), until.strftime("%H:%M"),
-                                                      clock_label(first_close)))
+                        "today with --at %s." % (clock_label(cutoff), tz(), until.strftime("%H:%M"),
+                                                   clock_label(first_close), MARKET["replay"]))
     return day, cutoff
 
 
@@ -832,12 +987,64 @@ def write_json(path, doc):
 
 
 def money(x):
-    return "${:,.2f}".format(x)
+    return MARKET["currency"] + "{:,.2f}".format(x)
+
+
+def tz():
+    return MARKET["tz"]
 
 
 # ---------------------------------------------------------------- commands
 
+def cmd_universe_intl(a):
+    """ASX company directory or NSE's EQUITY_L.csv -> trader/universe-asx.txt / universe-nse.txt."""
+    t0 = time.time()
+    asx = MARKET["key"] == "asx"
+    fname, url = (ASX_FILE, ASX_URL) if asx else (NSE_FILE, NSE_URL)
+    host = "asx.com.au" if asx else "nseindia.com"
+    if a.offline:
+        p = os.path.join(a.offline, fname)
+        if not os.path.exists(p):
+            raise ScanError("no %s in %s" % (fname, a.offline))
+        with open(p, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    else:
+        try:
+            text = http_get(url, timeout=60)
+        except urllib.error.HTTPError as e:
+            raise ScanError("%s answered HTTP %d" % (host, e.code))
+        except (urllib.error.URLError, OSError) as e:
+            raise ScanError("could not reach %s: %s" % (host, getattr(e, "reason", e)))
+    kept, counts, _ = (build_universe_asx if asx else build_universe_nse)(text)
+    out = a.out or DEFAULT_UNIVERSE
+    if not a.no_write:
+        d = os.path.dirname(out)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        with open(out, "w", encoding="utf-8") as fh:
+            for sym, name in kept:
+                fh.write("%s|%s\n" % (sym, name))
+    dropped = {k: v for k, v in counts.items() if k not in ("keep", "rows")}
+    if a.json:
+        print(json.dumps({"market": MARKET["key"], "count": len(kept), "rows": counts.get("rows", 0),
+                          "dropped": dropped, "out": None if a.no_write else out,
+                          "seconds": round(time.time() - t0, 1)}, indent=2))
+    else:
+        print("%s list from %s: %s rows." % (MARKET["name"], host, "{:,}".format(counts.get("rows", 0))))
+        print("Kept %s %s." % ("{:,}".format(len(kept)),
+                               "ASX-listed codes" if asx else "NSE stocks in the EQ series (intraday allowed)"))
+        if dropped:
+            print("Dropped: " + ", ".join("%s %s" % ("{:,}".format(v), k)
+                                          for k, v in sorted(dropped.items(), key=lambda kv: -kv[1])) + ".")
+        if not a.no_write:
+            print("Wrote %s (one SYMBOL|Name a line; Yahoo gets %s added)." % (out, MARKET["suffix"]))
+    return 0 if kept else 1
+
+
 def cmd_universe(a):
+    if MARKET["key"] != "us":
+        return cmd_universe_intl(a)
+    a.out = a.out or DEFAULT_UNIVERSE
     t0 = time.time()
     texts = {}
     for k, fname in enumerate(NASDAQ_FILES):
@@ -899,6 +1106,8 @@ def cmd_daily(a):
            "as_of": as_of, "universe": len(symbols), "scanned": counts["scanned"], "failed": nfailed,
            "source": "yahoo", "filters": {"min_price": a.min_price, "min_volume": a.min_volume},
            "note": NOTE, "hits": hits}
+    if MARKET["key"] != "us":
+        doc["market"] = MARKET["key"]
     if a.offline:
         doc["offline"] = os.path.basename(a.offline.rstrip("/"))
     if not a.no_write:
@@ -907,12 +1116,13 @@ def cmd_daily(a):
         print(json.dumps(dict(doc, counts=counts, seconds=round(time.time() - t0, 1)), indent=2))
         return 0 if hits else 1
     local = to_eastern(now)
-    print("Daily scan, %s ET, closes through %s (Yahoo spark, daily closes only)." % (
-        local.strftime("%a %Y-%m-%d %H:%M"), last_date.isoformat() if last_date else "nothing"))
-    print("Fetched %s of %s charts%s. %s passed the liquidity filter ($%s+ and %s+ shares)%s; "
+    print("Daily scan%s, %s %s, closes through %s (Yahoo spark, daily closes only)." % (
+        _mkt(), local.strftime("%a %Y-%m-%d %H:%M"), tz(), last_date.isoformat() if last_date else "nothing"))
+    print("Fetched %s of %s charts%s. %s passed the liquidity filter (%s%s+ and %s+ shares)%s; "
           "%s scanned." % ("{:,}".format(counts["fetched"]), "{:,}".format(len(symbols)),
                            (" (%s failed or had no data)" % "{:,}".format(nfailed)) if nfailed else "",
-                           "{:,}".format(counts["fetched"] - counts["illiquid"]), _n(a.min_price),
+                           "{:,}".format(counts["fetched"] - counts["illiquid"]), MARKET["currency"],
+                           _n(a.min_price),
                            "{:,}".format(a.min_volume),
                            (", %d had under %d days" % (counts["short"], MIN_DAILY_BARS)) if counts["short"] else "",
                            "{:,}".format(counts["scanned"])))
@@ -923,15 +1133,22 @@ def cmd_daily(a):
         print("Most traded first (price x volume):")
     else:
         print("No setups.")
+    sw = max([6] + [len(h["symbol"]) for h in hits[:a.show]])
+    pw = max([10] + [len(money(h["price"])) for h in hits[:a.show]])
     for h in hits[:a.show]:
-        print("  %-6s %10s  RSI %5.1f  %s" % (h["symbol"], money(h["price"]), h["rsi"],
-                                              ", ".join(LABEL[t] for t in h["setups"])))
+        print("  %-*s %*s  RSI %5.1f  %s" % (sw, h["symbol"], pw, money(h["price"]), h["rsi"],
+                                             ", ".join(LABEL[t] for t in h["setups"])))
     if len(hits) > a.show:
         print("  ... and %d more in the watchlist (--show N for more)." % (len(hits) - a.show))
     if not a.no_write:
         print("Wrote %s (mode daily, %d hit%s)." % (a.out, len(hits), "" if len(hits) == 1 else "s"))
     print(NOTE + " Next: pick one chart, then /trader-news TICKER.")
     return 0 if hits else 1
+
+
+def _mkt():
+    """' (ASX)' / ' (NSE India)' in headlines; nothing for the US, as before."""
+    return "" if MARKET["key"] == "us" else " (%s)" % MARKET["name"]
 
 
 def _n(x):
@@ -944,7 +1161,7 @@ def cmd_orb(a):
     now = parse_now(a.now)
     at = parse_hhmm(a.at) if a.at else None
     cfg = read_config(a.config)
-    until = parse_hhmm(a.until or cfg.get("no_entries_after") or "15:30", "--until")
+    until = parse_hhmm(a.until or cfg.get("no_entries_after") or MARKET["until"], "--until")
     data = failed = None
     explicit_day = None
     offline_syms = None
@@ -982,12 +1199,14 @@ def cmd_orb(a):
     failed = dict(failed or {})
     failed.update(failed2)
     nfailed = len([s for s in symbols if s in failed])
-    as_of = "%s %s ET" % (day.isoformat(), cutoff.strftime("%H:%M"))
+    as_of = "%s %s %s" % (day.isoformat(), cutoff.strftime("%H:%M"), tz())
     doc = {"created_by": "trader-scanner", "created_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "mode": "orb",
            "as_of": as_of, "universe": len(symbols), "scanned": counts["scanned"], "failed": nfailed,
            "unconfirmed": counts["unconfirmed"], "source": "yahoo", "or_minutes": a.or_minutes,
            "interval": "%dm" % BAR_MIN,
            "filters": {"min_price": a.min_price, "min_volume": a.min_volume}, "note": NOTE, "hits": hits}
+    if MARKET["key"] != "us":
+        doc["market"] = MARKET["key"]
     if a.offline:
         doc["offline"] = os.path.basename(a.offline.rstrip("/"))
     if not a.no_write:
@@ -995,8 +1214,12 @@ def cmd_orb(a):
     if a.json:
         print(json.dumps(dict(doc, counts=counts, seconds=round(time.time() - t0, 1)), indent=2))
         return 0 if hits else 1
-    print("Opening-range breakout scan, %s %s ET: %d-minute range (9:30 to %s), 5-minute bars, Yahoo."
-          % (day_label(day), clock_label(cutoff), a.or_minutes, clock_label(slot(day, a.or_minutes // BAR_MIN))))
+    print("Opening-range breakout scan%s, %s %s %s: %d-minute range (%s to %s), 5-minute bars, Yahoo."
+          % (_mkt(), day_label(day), clock_label(cutoff), tz(), a.or_minutes, _hm(OPEN),
+             clock_label(slot(day, a.or_minutes // BAR_MIN))))
+    if not counts["scanned"] and MARKET["key"] != "us" and not MARKET["holidays"].get(day.isoformat()):
+        print("No chart had a full session of bars for %s. If the %s was closed that day (a holiday "
+              "this tool does not list), there is nothing to scan." % (day.isoformat(), MARKET["name"]))
     print("Fetched %s of %s charts%s; %s usable%s; %s candidates, %s confirmed with real highs and lows."
           % ("{:,}".format(counts["fetched"]), "{:,}".format(len(symbols)),
              (" (%s failed or had no data)" % "{:,}".format(nfailed)) if nfailed else "",
@@ -1010,9 +1233,11 @@ def cmd_orb(a):
         print("%d of %s charts closed above their opening-range high by %s:"
               % (len(hits), ("the %s checked" % "{:,}".format(counts["confirmed"])) if counts["unconfirmed"]
                  else "{:,}".format(counts["scanned"]), clock_label(cutoff)))
+        sw = max([6] + [len(h["symbol"]) for h in hits[:a.show]])
+        pw = max([10] + [len(money(h["price"])) for h in hits[:a.show]])
         for h in hits[:a.show]:
-            print("  %8s  %-6s %10s  range %s to %s  %+.2f%% over" % (
-                h["at"], h["symbol"], money(h["price"]), _p(h["or_low"]), _p(h["or_high"]), h["pct_over"]))
+            print("  %8s  %-*s %*s  range %s to %s  %+.2f%% over" % (
+                h["at"], sw, h["symbol"], pw, money(h["price"]), _p(h["or_low"]), _p(h["or_high"]), h["pct_over"]))
         if len(hits) > a.show:
             print("  ... and %d more in the watchlist (--show N for more)." % (len(hits) - a.show))
     else:
@@ -1031,23 +1256,38 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Chart Scanner (trader-scanner): daily setups and opening-range breakouts.")
     sub = ap.add_subparsers(dest="cmd")
 
-    p = sub.add_parser("universe", help="download Nasdaq Trader's lists -> trader/universe.txt")
-    p.add_argument("--out", default=DEFAULT_UNIVERSE)
-    p.add_argument("--offline", metavar="DIR", help="a folder with nasdaqlisted.txt and otherlisted.txt")
+    def market_arg(p):
+        p.add_argument("--market", choices=sorted(MARKETS),
+                       help="us (default), asx (Sydney, tickers like BHP) or nse (India, tickers like "
+                            "RELIANCE); else \"market\" in trader/config.json")
+
+    p = sub.add_parser("universe", help="download the market's stock list -> trader/universe.txt "
+                                        "(asx: universe-asx.txt, nse: universe-nse.txt)")
+    market_arg(p)
+    p.add_argument("--out")
+    p.add_argument("--offline", metavar="DIR", help="a folder with nasdaqlisted.txt and otherlisted.txt "
+                                                    "(asx: %s, nse: %s)" % (ASX_FILE, NSE_FILE))
     p.add_argument("--no-write", action="store_true")
     p.add_argument("--pause", type=float, default=PAUSE)
     p.add_argument("--json", action="store_true")
 
     def common(p, min_price, min_volume):
+        market_arg(p)
         g = p.add_mutually_exclusive_group()
         g.add_argument("--symbols", help="comma-separated tickers instead of the universe")
         g.add_argument("--watchlist", metavar="FILE", help="a watchlist.json (hits) or a text file of tickers")
-        p.add_argument("--universe", help="symbol list, one SYMBOL|Name a line (default %s)" % DEFAULT_UNIVERSE)
+        p.add_argument("--universe", help="symbol list, one SYMBOL|Name a line (default trader/universe.txt; "
+                                          "asx: universe-asx.txt, nse: universe-nse.txt)")
         p.add_argument("--limit", type=int, help="scan only the first N symbols")
-        p.add_argument("--min-price", type=float, default=min_price)
-        p.add_argument("--min-volume", type=int, default=min_volume)
+        p.add_argument("--min-price", type=float,
+                       help="floor in the market's currency (us %s, asx %s, nse %s)" % tuple(
+                           _n(MARKETS[k]["min_price"] if min_price else 0) for k in ("us", "asx", "nse")))
+        p.add_argument("--min-volume", type=int,
+                       help="shares (us %s, asx %s, nse %s)" % tuple(
+                           "{:,}".format(MARKETS[k]["min_volume"] if min_volume else 0) for k in ("us", "asx", "nse")))
+        p.set_defaults(price_floor=min_price, volume_floor=min_volume)
         p.add_argument("--offline", metavar="PATH", help="fixture folder or file instead of the network")
-        p.add_argument("--now", help='pretend it is this time ("2026-10-19 10:15" New York, or ...Z)')
+        p.add_argument("--now", help='pretend it is this time ("2026-10-19 10:15" in the market\'s city, or ...Z)')
         p.add_argument("--out", default="trader/watchlist.json")
         p.add_argument("--no-write", action="store_true")
         p.add_argument("--pause", type=float, default=PAUSE, help="seconds between requests (%.1f)" % PAUSE)
@@ -1056,20 +1296,34 @@ def main(argv=None):
         p.add_argument("--json", action="store_true")
 
     p = sub.add_parser("daily", help="pre-market setups from daily closes")
-    common(p, 5.0, 1000000)
+    common(p, True, True)       # price and volume floors from the market
     p = sub.add_parser("orb", help="opening-range breakouts so far today")
-    common(p, 5.0, 0)
+    common(p, True, False)      # price floor only, as before
     p.add_argument("--or-minutes", type=int, default=15)
     p.add_argument("--max-confirm", type=int, default=MAX_CONFIRM,
                    help="v8 charts to fetch in stage 2, most traded first (%d; 0 = all)" % MAX_CONFIRM)
-    p.add_argument("--at", help="cut the clock at this New York time, HH:MM")
-    p.add_argument("--until", help="no new entries after HH:MM (default: config no_entries_after, 15:30)")
+    p.add_argument("--at", help="cut the clock at this local market time, HH:MM")
+    p.add_argument("--until", help="no new entries after HH:MM (default: config no_entries_after, "
+                                   "else us 15:30, asx 15:30, nse 15:00)")
     p.add_argument("--config", default="trader/config.json")
     a = ap.parse_args(argv)
     if not a.cmd:
         ap.print_help()
         return 1
     try:
+        cfg = {}
+        if not a.market:
+            try:
+                cfg = read_config(getattr(a, "config", None) or "trader/config.json")
+            except ScanError:
+                if a.cmd == "orb":
+                    raise
+        set_market(a.market or cfg.get("market") or "us")
+        if a.cmd != "universe":
+            if a.min_price is None:
+                a.min_price = MARKET["min_price"] if a.price_floor else 0.0
+            if a.min_volume is None:
+                a.min_volume = MARKET["min_volume"] if a.volume_floor else 0
         return {"universe": cmd_universe, "daily": cmd_daily, "orb": cmd_orb}[a.cmd](a)
     except ScanError as e:
         print("scan.py: %s" % e, file=sys.stderr)

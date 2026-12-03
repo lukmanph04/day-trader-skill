@@ -1,0 +1,512 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.dt { --m0: var(--color-fg); --m1: var(--color-fg); --m2: var(--color-fg); display: flex; flex-direction: column; gap: 40px; font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+.dt h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(30px, 5vw, 44px); line-height: 1.05; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.dt h2 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(22px, 3vw, 28px); margin: 0; text-wrap: balance; }
+.dt p { margin: 0; line-height: 1.55; max-width: 68ch; }
+.dt-muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.dt-eyebrow { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); letter-spacing: 0.08em; text-transform: uppercase; font-weight: var(--cds-font-weight-medium); }
+.dt-sec { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.dt-sechead { display: flex; flex-direction: column; gap: 6px; }
+
+/* hero */
+.dt-hero { position: relative; overflow: hidden; border-radius: calc(var(--cds-radius) * 2); border: 1px solid var(--color-border-line);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--m2) 22%, transparent), transparent 55%),
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--m0) 18%, transparent), transparent 55%),
+    radial-gradient(120% 140% at 50% 120%, color-mix(in srgb, var(--m1) 16%, transparent), transparent 60%),
+    var(--color-panel);
+  padding: clamp(20px, 4vw, 36px); display: flex; flex-direction: column; gap: 18px; }
+.dt-take { font-size: clamp(16px, 2vw, 19px); line-height: 1.5; }
+.dt-take b { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+.dt-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--color-bg) 70%, transparent); border: 1px solid var(--color-border-line); align-self: flex-start; }
+.dt-seg button { all: unset; cursor: pointer; padding: 7px 14px; border-radius: 999px; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); display: inline-flex; align-items: center; gap: 6px; }
+.dt-seg button[aria-pressed="true"] { background: var(--color-fg); color: var(--color-bg); }
+.dt-seg button:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.dt-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.dt-heroline { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+
+/* market tiles */
+.dt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.dt-tile { background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dt-tile-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dt-tile-name { display: inline-flex; align-items: center; gap: 8px; font-weight: var(--cds-font-weight-medium); }
+.dt-badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: var(--cds-font-weight-medium); white-space: nowrap; border: 1px solid currentColor; }
+.dt-badge.good { color: var(--color-ok); } .dt-badge.bad { color: var(--color-bad); }
+.dt-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.dt-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--color-border-line); }
+.dt-bar span { display: block; height: 100%; }
+
+/* shortlist */
+.dt-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.dt-card { position: relative; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) * 1.5); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; overflow: hidden; }
+.dt-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: var(--mc, var(--color-border-line)); }
+.dt-card-head { display: flex; align-items: flex-start; gap: 12px; }
+.dt-rank { font-family: var(--font-anthropic-serif); font-size: 28px; line-height: 1; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; min-width: 1.2em; }
+.dt-sym { font-weight: var(--cds-font-weight-medium); font-size: 18px; letter-spacing: 0.01em; }
+.dt-name { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dt-pricerow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dt-price { font-family: var(--font-anthropic-serif); font-size: 26px; font-variant-numeric: tabular-nums; }
+.dt-chg { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); padding: 2px 8px; border-radius: 999px; }
+.dt-chg.up { color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 12%, transparent); }
+.dt-chg.down { color: var(--color-bad); background: color-mix(in srgb, var(--color-bad) 12%, transparent); }
+.dt-spark { width: 100%; height: 64px; display: block; }
+.dt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dt-chip { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--color-fg) 7%, transparent); color: var(--color-fg); }
+.dt-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid var(--color-border-line); padding-top: 10px; }
+.dt-fact { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dt-fact b { font-variant-numeric: tabular-nums; font-weight: var(--cds-font-weight-medium); }
+.dt-plan { font-size: var(--cds-font-size-caption); line-height: 1.45; color: var(--color-fg-muted); }
+.dt-plan.warn { color: var(--color-warn); }
+.dt-empty { padding: 24px; border: 1px dashed var(--color-border-line); border-radius: var(--cds-radius); color: var(--color-fg-muted); }
+
+/* breakouts list */
+.dt-tablewrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+.dt-table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.dt-table th, .dt-table td { padding: 10px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--color-border-line); }
+.dt-table th { font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); background: var(--color-panel); }
+.dt-table th:first-child, .dt-table td:first-child, .dt-table td.l, .dt-table th.l { text-align: left; }
+.dt-table tbody tr:last-child td { border-bottom: 0; }
+.dt-odds { display: flex; align-items: center; gap: 8px; justify-content: flex-start; min-width: 170px; }
+.dt-odds .dt-bar { flex: 1; height: 6px; min-width: 90px; }
+.dt-out { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: var(--cds-font-weight-medium); }
+.dt-out.o-target { color: var(--color-ok); background: color-mix(in srgb, var(--color-ok) 13%, transparent); }
+.dt-out.o-stop { color: var(--color-bad); background: color-mix(in srgb, var(--color-bad) 13%, transparent); }
+.dt-out.o-open { color: var(--color-fg-muted); background: color-mix(in srgb, var(--color-fg) 7%, transparent); }
+.dt-pos { color: var(--color-ok); } .dt-neg { color: var(--color-bad); }
+.dt-more { all: unset; cursor: pointer; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--color-border-line); align-self: flex-start; }
+.dt-more:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+.dt-legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.dt-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dt-key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.k-target { background: var(--color-ok); } .k-stop { background: var(--color-bad); } .k-open { background: var(--cds-chart-muted); }
+
+/* charts */
+.dt-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px; }
+.dt-chart { position: relative; min-height: 300px; width: 100%; }
+.dt-chart.short { min-height: 230px; }
+.dt-chart svg { display: block; width: 100%; overflow: visible; }
+.dt-chart .tick text, .dt-chart .lbl { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+.dt-chart .domain, .dt-chart .tick line { stroke: var(--cds-chart-axis); }
+.dt-chart .grid line { stroke: var(--cds-chart-grid); }
+.dt-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 8px 10px; font-size: var(--cds-font-size-caption); max-width: 260px; line-height: 1.4; z-index: 2; }
+.dt-err { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+.dt details { border-top: 1px solid var(--color-border-line); padding-top: 16px; }
+.dt summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.dt dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 14px 0 0; }
+.dt dt { font-weight: var(--cds-font-weight-medium); } .dt dd { margin: 0; color: var(--color-fg-muted); }
+@media (max-width: 520px) { .dt dl { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: no-preference) { .dt-card { transition: transform var(--cds-dur-slow) var(--cds-ease-out), box-shadow var(--cds-dur-slow) var(--cds-ease-out); } .dt-card:hover { transform: translateY(-2px); box-shadow: var(--cds-shadow-popover); } }
+</style>
+
+<div class="dt">
+  <header class="dt-hero" id="top">
+    <span class="dt-eyebrow" data-draw="updated">—</span>
+    <h1>Day Trader Dashboard</h1>
+    <p class="dt-take" data-read lang="en">India's opening-range breakout rule is the only one that held up: <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=NSE%20India" class="dash-skeleton">—</b> of 60 versions made money on both the older data and the newest month, against <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=US" class="dash-skeleton">—</b> in the US and <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=ASX" class="dash-skeleton">—</b> on the ASX.</p>
+    <div class="dt-heroline">
+      <div class="dt-seg" role="group" aria-label="Market">
+        <button type="button" data-mkt="" aria-pressed="true">All markets</button>
+        <button type="button" data-mkt="US" aria-pressed="false"><i class="dt-dot" data-swatch="0"></i>US</button>
+        <button type="button" data-mkt="ASX" aria-pressed="false"><i class="dt-dot" data-swatch="1"></i>ASX</button>
+        <button type="button" data-mkt="NSE India" aria-pressed="false"><i class="dt-dot" data-swatch="2"></i>NSE India</button>
+      </div>
+      <span class="dt-muted">Not financial advice. Paper trade first.</span>
+    </div>
+    <div class="dt-tiles" id="markets">
+      <article class="dt-tile" id="tile-us">
+        <div class="dt-tile-top"><span class="dt-tile-name"><i class="dt-dot" data-swatch="0"></i>US</span><span class="dt-badge" data-draw="rulebadge" data-source="bt_summary" data-where="market=US">—</span></div>
+        <div><span class="dt-big" data-draw="val" data-fmt="int" data-source="markets" data-field="breakouts" data-where="market=US">—</span> <span class="dt-muted">breakouts in the first hour</span></div>
+        <div class="dt-bar" data-draw="outbar" data-source="outcomes" data-where="market=US"></div>
+        <span class="dt-muted"><span data-draw="val" data-fmt="pct0" data-source="outcomes" data-field="target_share" data-where="market=US">—</span> of replayed ones hit the target first</span>
+      </article>
+      <article class="dt-tile" id="tile-asx">
+        <div class="dt-tile-top"><span class="dt-tile-name"><i class="dt-dot" data-swatch="1"></i>ASX</span><span class="dt-badge" data-draw="rulebadge" data-source="bt_summary" data-where="market=ASX">—</span></div>
+        <div><span class="dt-big" data-draw="val" data-fmt="int" data-source="markets" data-field="breakouts" data-where="market=ASX">—</span> <span class="dt-muted">breakouts in the first hour</span></div>
+        <div class="dt-bar" data-draw="outbar" data-source="outcomes" data-where="market=ASX"></div>
+        <span class="dt-muted"><span data-draw="val" data-fmt="pct0" data-source="outcomes" data-field="target_share" data-where="market=ASX">—</span> of replayed ones hit the target first</span>
+      </article>
+      <article class="dt-tile" id="tile-nse">
+        <div class="dt-tile-top"><span class="dt-tile-name"><i class="dt-dot" data-swatch="2"></i>NSE India</span><span class="dt-badge" data-draw="rulebadge" data-source="bt_summary" data-where="market=NSE%20India">—</span></div>
+        <div><span class="dt-big" data-draw="val" data-fmt="int" data-source="markets" data-field="breakouts" data-where="market=NSE%20India">—</span> <span class="dt-muted">breakouts in the first hour</span></div>
+        <div class="dt-bar" data-draw="outbar" data-source="outcomes" data-where="market=NSE%20India"></div>
+        <span class="dt-muted"><span data-draw="val" data-fmt="pct0" data-source="outcomes" data-field="target_share" data-where="market=NSE%20India">—</span> of replayed ones hit the target first</span>
+      </article>
+    </div>
+  </header>
+
+  <section class="dt-sec" id="watch">
+    <div class="dt-sechead">
+      <span class="dt-eyebrow">Shortlist for the next session</span>
+      <h2>Stocks to watch</h2>
+      <p class="dt-muted">The strongest charts from the daily scan, ranked by a fixed score out of 8: a new 20-day high or a bull flag, price above its 50-day average, and RSI strong but not stretched. A strong chart is a reason to watch, not a reason to buy.</p>
+    </div>
+    <div class="dt-cards" data-draw="shortlist" data-source="shortlist"></div>
+  </section>
+
+  <section class="dt-sec" id="breakouts">
+    <div class="dt-sechead">
+      <span class="dt-eyebrow">Last session, replayed</span>
+      <h2>How the breakouts played out</h2>
+      <p class="dt-muted">Each breakout: entry at the first 5-minute close above the 15-minute opening range, stop at the range middle, target 1R. Odds come from the Time Machine's 10,000 replays (seed 19). The result is what the stock really did next.</p>
+    </div>
+    <div class="dt-legend"><span><i class="dt-key k-target"></i>Target first</span><span><i class="dt-key k-open"></i>Neither</span><span><i class="dt-key k-stop"></i>Stop first</span></div>
+    <div class="dt-tablewrap">
+      <table class="dt-table" data-source="setups" data-row-key="market,symbol" aria-label="Breakouts in the last session">
+        <thead><tr>
+          <th data-field="symbol">Stock</th>
+          <th data-field="at">Entry time</th>
+          <th data-field="entry">Entry</th>
+          <th data-field="p_target" class="l">Time Machine odds</th>
+          <th data-field="hist_avg_R">Past avg R</th>
+          <th data-field="outcome">Result</th>
+        </tr></thead>
+        <tbody data-draw="setups-table"></tbody>
+      </table>
+    </div>
+    <button type="button" class="dt-more" id="dt-more" aria-expanded="false"><span data-more="closed">Show every breakout</span><span data-more="open" hidden>Show the top 10</span></button>
+  </section>
+
+  <section class="dt-sec" id="backtest">
+    <div class="dt-sechead">
+      <span class="dt-eyebrow">Does the strategy work?</span>
+      <h2>60 versions of the rule, tested twice</h2>
+      <p class="dt-muted">Each dot is one version (entry deadline, stop, target, which stocks), after costs. Across is the result on the older data, up is the newest 20 sessions. Only dots in the green corner made money both times.</p>
+    </div>
+    <div class="dt-legend"><span><i class="dt-dot" data-swatch="0"></i>US</span><span><i class="dt-dot" data-swatch="1"></i>ASX</span><span><i class="dt-dot" data-swatch="2"></i>NSE India</span></div>
+    <div class="dt-chart" data-draw="bt-scatter" data-source="backtest" role="img" aria-label="Scatter of rule versions: older-data average R against newest-month average R, by market"></div>
+  </section>
+
+  <div class="dt-two">
+    <section class="dt-sec" id="drift">
+      <div class="dt-sechead">
+        <h2>Breakout, or just a rising market?</h2>
+        <p class="dt-muted">Average return a trade after costs: the breakout rule against simply buying every stock at the end of the opening range.</p>
+      </div>
+      <div class="dt-legend"><span><i class="dt-dot" data-swatch="2"></i>Breakout</span><span><i class="dt-dot" style="background: var(--cds-chart-muted)"></i>Plain buy</span></div>
+      <div class="dt-chart short" data-draw="drift-chart" data-source="drift" role="img" aria-label="Breakout versus plain buy, average return a trade, by market and period"></div>
+    </section>
+    <section class="dt-sec" id="picked">
+      <div class="dt-sechead">
+        <h2>The best version, judged fairly</h2>
+        <p class="dt-muted">Picked on the older data only, among versions that trade every stock, then scored on the newest month.</p>
+      </div>
+      <div class="dt-tablewrap">
+        <table class="dt-table" data-source="bt_summary" data-row-key="market" aria-label="Best version per market">
+          <thead><tr><th data-field="market">Market</th><th data-field="both_pos">Held up (of 60)</th><th data-field="pick_train">Older R</th><th data-field="pick_test">Newest R</th></tr></thead>
+          <tbody data-draw="bt-summary"></tbody>
+        </table>
+      </div>
+      <p class="dt-muted" data-draw="pick-desc">—</p>
+    </section>
+  </div>
+
+  <details id="notes">
+    <summary>What the terms mean</summary>
+    <dl>
+      <dt>R</dt><dd>Profit or loss in units of the risk: +1R is the target, -1R is the stop.</dd>
+      <dt>Opening range</dt><dd>The high and low of the first 15 minutes. A breakout is the first 5-minute close above the high, here within the first hour.</dd>
+      <dt>Time Machine odds</dt><dd>Share of 10,000 replays, built from the stock's last 60 days, that hit the target or the stop first.</dd>
+      <dt>Older data, newest month</dt><dd>About 60 days of 5-minute bars, split in two. Versions are chosen on the older part and judged on the newest 20 sessions.</dd>
+      <dt>Costs</dt><dd>0.05% a round trip in the US, 0.1% on the ASX and NSE.</dd>
+      <dt>Shortlist score</dt><dd>+2 for a 20-day closing high, +2 for a bull flag, +1 for being back above the 20-day average, +1 above the 50-day average, +1 for the 20-day average above the 50-day, +1 for RSI 55 to 68; -1 if up over 12% in 5 days, -1 for RSI over 72.</dd>
+    </dl>
+  </details>
+</div>
+
+<script>
+window.DT = (function () {
+  const MKTS = ['US', 'ASX', 'NSE India'];
+  const state = { market: '', showAll: false };
+  const color = (m) => dash.colors[Math.max(0, MKTS.indexOf(m))];
+  const sgn = (v, d) => { const r = +(+v).toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(d); };
+  const fmt = { int: (v) => d3.format(',')(v), pct0: (v) => d3.format('.0%')(v), pct1: (v) => d3.format('.1%')(v), r: (v) => sgn(v, 2) + 'R' };
+  const where = (el) => {
+    const out = {};
+    (el.dataset.where || '').split('&').forEach((p) => { const i = p.indexOf('='); if (i > 0) out[decodeURIComponent(p.slice(0, i))] = decodeURIComponent(p.slice(i + 1)); });
+    return out;
+  };
+  const match = (row, w) => Object.keys(w).every((k) => String(row[k]) === w[k]);
+  const rule = (entry, stop, target) => {
+    const m = /^open\+(\d+)h$/.exec(entry || '');
+    const e = m ? 'enters within ' + m[1] + (m[1] === '1' ? ' hour' : ' hours') + ' of the open' : /^close/.test(entry || '') ? 'enters until 30 minutes before the close' : 'enters by ' + entry;
+    const s = stop === 'mid' ? 'stop at the range middle' : stop === 'low' ? 'stop at the range low' : 'stop ' + stop;
+    const t = target === 'close' ? 'holds to the close' : 'targets ' + target + 'R';
+    return e + ', ' + s + ', ' + t;
+  };
+  const outKey = (o) => (o === 'target' ? 'target' : o === 'stop' ? 'stop' : 'open');
+  const enc = (s) => encodeURIComponent(s);
+  return { MKTS, state, color, sgn, fmt, where, match, rule, outKey, enc };
+})();
+
+dash.calc('outcomes', {
+  inputs: ['setups'],
+  title: 'Results by market',
+  description: 'How many replayed breakouts hit the target, the stop, or neither after entry, per market.',
+  fn: (setups) => ['US', 'ASX', 'NSE India'].map((market) => {
+    const rows = setups.filter((r) => r.market === market);
+    const target = rows.filter((r) => r.outcome === 'target').length;
+    const stop = rows.filter((r) => r.outcome === 'stop').length;
+    return { market, target, stop, open: rows.length - target - stop, total: rows.length, target_share: rows.length ? target / rows.length : null };
+  }),
+});
+
+dash.calc('bt_summary', {
+  inputs: ['backtest'],
+  title: 'Backtest summary',
+  description: 'Per market: versions positive on the older data, the newest month, and both; plus the best older-data version that trades every stock and its newest-month result.',
+  fn: (backtest) => ['US', 'ASX', 'NSE India'].map((market) => {
+    const rows = backtest.filter((r) => r.market === market);
+    const pick = rows.filter((r) => r.filter !== 'past_winners').reduce((a, r) => (!a || r.train_avgR > a.train_avgR ? r : a), null);
+    return {
+      market, versions: rows.length,
+      train_pos: rows.filter((r) => r.train_avgR > 0).length,
+      test_pos: rows.filter((r) => r.test_avgR > 0).length,
+      both_pos: rows.filter((r) => r.train_avgR > 0 && r.test_avgR > 0).length,
+      pick_entry_by: pick && pick.entry_by, pick_stop: pick && pick.stop, pick_target: pick && pick.target,
+      pick_train: pick && pick.train_avgR, pick_test: pick && pick.test_avgR, pick_test_se: pick && pick.test_se, pick_test_n: pick && pick.test_n,
+    };
+  }),
+});
+
+document.querySelectorAll('.dt').forEach((el) => { el.style.setProperty('--m0', dash.colors[0]); el.style.setProperty('--m1', dash.colors[1]); el.style.setProperty('--m2', dash.colors[2]); });
+document.querySelectorAll('[data-swatch]').forEach((el) => { el.style.background = dash.colors[+el.dataset.swatch]; });
+document.querySelectorAll('.dt-seg button').forEach((btn) => btn.addEventListener('click', () => {
+  DT.state.market = btn.dataset.mkt;
+  document.querySelectorAll('.dt-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  ['shortlist', 'setups-table', 'bt-scatter'].forEach((n) => dash.draw(n));
+}));
+document.querySelectorAll('#dt-more').forEach((btn) => btn.addEventListener('click', () => {
+  DT.state.showAll = !DT.state.showAll;
+  btn.setAttribute('aria-expanded', String(DT.state.showAll));
+  btn.querySelectorAll('[data-more]').forEach((s) => { s.hidden = (s.dataset.more === 'open') !== DT.state.showAll; });
+  dash.draw('setups-table');
+}));
+
+function dtPending(el, d) {
+  if (d.status === 'loading') return true;
+  el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Did not load' : '—'; return true; }
+  return false;
+}
+
+dash.draw('val', (el) => {
+  const d = dash.data(el.dataset.source);
+  if (dtPending(el, d)) return;
+  const row = (d.data || []).find((r) => DT.match(r, DT.where(el)));
+  const x = row ? row[el.dataset.field] : null;
+  el.textContent = x == null ? '—' : (DT.fmt[el.dataset.fmt] ? DT.fmt[el.dataset.fmt](x) : String(x));
+});
+
+dash.draw('updated', (el) => {
+  const d = dash.data('markets');
+  if (d.status !== 'ok' || !d.data.length) { el.textContent = 'Day trading research'; return; }
+  const last = d3.max(d.data, (r) => r.session);
+  el.textContent = 'Sessions to ' + d3.utcFormat('%a %-d %b %Y')(new Date(last + 'T00:00:00Z')) + ' · US, ASX, NSE India';
+});
+
+dash.draw('rulebadge', (el) => {
+  const d = dash.data('bt_summary');
+  const row = d.status === 'ok' ? d.data.find((r) => DT.match(r, DT.where(el))) : null;
+  el.classList.remove('good', 'bad');
+  if (!row || !row.versions) { el.textContent = '—'; return; }
+  const held = row.both_pos >= 10 && row.pick_test > 0;
+  el.textContent = held ? 'Rule held up' : 'Rule failed the test';
+  el.classList.add(held ? 'good' : 'bad');
+});
+
+dash.draw('outbar', (el) => {
+  const d = dash.data('outcomes');
+  const row = d.status === 'ok' ? (d.data || []).find((r) => DT.match(r, DT.where(el))) : null;
+  el.replaceChildren();
+  if (!row || !row.total) return;
+  [['target', 'var(--color-ok)'], ['open', 'var(--cds-chart-muted)'], ['stop', 'var(--color-bad)']].forEach(([k, c]) => {
+    const s = document.createElement('span'); s.style.width = (row[k] / row.total * 100) + '%'; s.style.background = c; el.appendChild(s);
+  });
+});
+
+dash.draw('shortlist', (el) => {
+  const d = dash.data('shortlist');
+  const bt = dash.data('bt_summary');
+  el.replaceChildren();
+  if (d.status !== 'ok') {
+    const p = document.createElement('div'); p.className = d.status === 'error' ? 'dt-empty dt-err' : 'dt-empty';
+    p.textContent = d.status === 'error' ? 'The shortlist did not load.' : 'Loading the shortlist…';
+    el.appendChild(p); return;
+  }
+  const held = {};
+  (bt.status === 'ok' ? bt.data : []).forEach((r) => { held[r.market] = r.both_pos >= 10 && r.pick_test > 0; });
+  const rows = d.data.filter((r) => !DT.state.market || r.market === DT.state.market)
+    .slice().sort((a, b) => DT.MKTS.indexOf(a.market) - DT.MKTS.indexOf(b.market) || a.rank - b.rank);
+  if (!rows.length) { const p = document.createElement('div'); p.className = 'dt-empty'; p.textContent = 'No stock in this market met the shortlist rules.'; el.appendChild(p); return; }
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  rows.forEach((r) => {
+    const w = 'market=' + DT.enc(r.market) + '&symbol=' + DT.enc(r.symbol);
+    const card = mk('article', 'dt-card'); card.style.setProperty('--mc', DT.color(r.market));
+    const head = mk('div', 'dt-card-head');
+    head.append(mk('span', 'dt-rank', String(r.rank)));
+    const id = mk('div'); id.style.minWidth = '0';
+    const sym = mk('div', 'dt-sym', r.symbol);
+    const sub = mk('div', 'dt-name', (r.name || '') + ' · ' + r.market);
+    id.append(sym, sub); head.append(id); card.append(head);
+
+    const pr = mk('div', 'dt-pricerow');
+    const price = mk('span', 'dt-price', (r.currency || '') + d3.format(',.2f')(r.price));
+    Object.assign(price.dataset, { source: 'shortlist', field: 'price', where: w });
+    const chg = mk('span', 'dt-chg ' + (r.ret_20d >= 0 ? 'up' : 'down'), DT.sgn(r.ret_20d, 1) + '% in 20 days');
+    Object.assign(chg.dataset, { source: 'shortlist', field: 'ret_20d', where: w });
+    pr.append(price, chg); card.append(pr);
+
+    const pts = String(r.spark || '').split(',').map(Number).filter((v) => isFinite(v) && v > 0);
+    if (pts.length > 2) {
+      const W = 240, H = 64;
+      const x = d3.scaleLinear().domain([0, pts.length - 1]).range([2, W - 4]);
+      const y = d3.scaleLinear().domain(d3.extent(pts)).range([H - 4, 4]);
+      const svg = d3.create('svg').attr('class', 'dt-spark').attr('viewBox', [0, 0, W, H]).attr('preserveAspectRatio', 'none').attr('role', 'img').attr('aria-label', r.symbol + ' closing prices, last ' + pts.length + ' sessions');
+      const gid = 'g' + Math.random().toString(36).slice(2, 8);
+      const c = r.ret_20d >= 0 ? 'var(--color-ok)' : 'var(--color-bad)';
+      const grad = svg.append('defs').append('linearGradient').attr('id', gid).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
+      grad.append('stop').attr('offset', '0%').style('stop-color', c).style('stop-opacity', 0.28);
+      grad.append('stop').attr('offset', '100%').style('stop-color', c).style('stop-opacity', 0);
+      svg.append('path').attr('d', d3.area().x((v, i) => x(i)).y0(H).y1((v) => y(v))(pts)).style('fill', 'url(#' + gid + ')');
+      svg.append('path').attr('d', d3.line().x((v, i) => x(i)).y((v) => y(v))(pts)).style('fill', 'none').style('stroke', c).style('stroke-width', 1.8).attr('vector-effect', 'non-scaling-stroke');
+      svg.append('circle').attr('cx', x(pts.length - 1)).attr('cy', y(pts[pts.length - 1])).attr('r', 3).style('fill', c);
+      card.append(svg.node());
+    }
+
+    const chips = mk('div', 'dt-chips');
+    String(r.setups || '').split(' + ').filter(Boolean).forEach((s) => chips.append(mk('span', 'dt-chip', s)));
+    card.append(chips);
+
+    const facts = mk('div', 'dt-facts');
+    const fact = (label, value, field, cls) => {
+      const f = mk('div', 'dt-fact'); const b = mk('b', cls, value);
+      Object.assign(b.dataset, { source: 'shortlist', field, where: w });
+      f.append(b, mk('span', 'dt-muted', label)); facts.append(f);
+    };
+    fact('score of 8', String(r.score), 'score');
+    fact('RSI', d3.format('.0f')(r.rsi), 'rsi');
+    fact('5 days', DT.sgn(r.ret_5d, 1) + '%', 'ret_5d', r.ret_5d >= 0 ? 'dt-pos' : 'dt-neg');
+    card.append(facts);
+
+    const ok = held[r.market];
+    card.append(mk('p', 'dt-plan' + (ok ? '' : ' warn'), ok
+      ? 'Plan: wait for the first 15 minutes, buy only on a 5-minute close above that range, stop at its middle, sell by the close.'
+      : 'The breakout rule failed testing in this market. Watch it or paper trade it; the numbers say no real money.'));
+    el.append(card);
+  });
+});
+
+dash.draw('setups-table', (tb) => {
+  const d = dash.data('setups');
+  tb.replaceChildren();
+  const msg = (t, cls) => { const td = tb.insertRow().insertCell(); td.colSpan = 6; td.style.textAlign = 'left'; td.textContent = t; if (cls) td.className = cls; };
+  if (d.status !== 'ok') { msg(d.status === 'error' ? 'The breakouts did not load.' : 'Loading…', d.status === 'error' ? 'dt-err' : ''); return; }
+  let rows = d.data.filter((r) => !DT.state.market || r.market === DT.state.market).slice().sort((a, b) => b.p_target - a.p_target);
+  if (!DT.state.showAll) rows = rows.slice(0, 10);
+  if (!rows.length) { msg('No breakouts in this market in the last session.'); return; }
+  const n2 = d3.format(',.2f');
+  rows.forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = DT.enc(r.market) + ',' + DT.enc(r.symbol);
+    const cell = (cls) => { const td = tr.insertCell(); if (cls) td.className = cls; return td; };
+    const s = cell(); const dot = document.createElement('i'); dot.className = 'dt-dot'; dot.style.background = DT.color(r.market); dot.style.marginRight = '8px';
+    const b = document.createElement('b'); b.textContent = r.symbol; b.style.fontWeight = '500';
+    s.append(dot, b);
+    cell().textContent = r.at;
+    cell().textContent = n2(r.entry);
+    const o = cell('l'); const wrap = document.createElement('div'); wrap.className = 'dt-odds';
+    const bar = document.createElement('div'); bar.className = 'dt-bar';
+    [[r.p_target, 'var(--color-ok)'], [r.p_neither, 'var(--cds-chart-muted)'], [r.p_stop, 'var(--color-bad)']].forEach(([v, c]) => { const sp = document.createElement('span'); sp.style.width = (v * 100) + '%'; sp.style.background = c; bar.append(sp); });
+    const lab = document.createElement('span'); lab.textContent = DT.fmt.pct0(r.p_target) + ' / ' + DT.fmt.pct0(r.p_stop);
+    wrap.append(bar, lab); o.append(wrap);
+    const pr = cell(r.hist_avg_R > 0.005 ? 'dt-pos' : r.hist_avg_R < -0.005 ? 'dt-neg' : ''); pr.textContent = DT.sgn(r.hist_avg_R, 2) + 'R';
+    const res = cell(); const pill = document.createElement('span'); pill.className = 'dt-out o-' + DT.outKey(r.outcome);
+    pill.textContent = r.outcome === 'target' ? 'Target' : r.outcome === 'stop' ? 'Stop' : 'Neither'; res.append(pill);
+  });
+});
+
+dash.draw('bt-scatter', {
+  mount(el) { return { svg: d3.select(el).append('svg'), tip: d3.select(el).append('div').attr('class', 'dt-tip').attr('hidden', true) }; },
+  update(el, { svg, tip }) {
+    const d = dash.data('backtest');
+    svg.selectAll('*').remove();
+    if (d.status !== 'ok' || !d.data.length) {
+      svg.attr('height', 40).attr('viewBox', null).append('text').attr('class', 'lbl').attr('x', 0).attr('y', 20)
+        .text(d.status === 'error' ? 'The backtest did not load.' : d.status === 'ok' ? 'No backtest in this refresh.' : 'Loading…');
+      return;
+    }
+    const W = el.clientWidth, H = Math.max(280, Math.min(400, W * 0.55));
+    const m = { t: 16, r: 16, b: 44, l: 56 };
+    svg.attr('viewBox', [0, 0, W, H]).attr('height', H);
+    const ext = (k) => { const e = d3.extent(d.data, (r) => r[k]); const pad = (e[1] - e[0]) * 0.06; return [Math.min(e[0] - pad, -0.05), Math.max(e[1] + pad, 0.05)]; };
+    const x = d3.scaleLinear().domain(ext('train_avgR')).range([m.l, W - m.r]).nice();
+    const y = d3.scaleLinear().domain(ext('test_avgR')).range([H - m.b, m.t]).nice();
+    svg.append('rect').attr('x', x(0)).attr('y', m.t).attr('width', Math.max(0, W - m.r - x(0))).attr('height', Math.max(0, y(0) - m.t)).attr('rx', 6).style('fill', 'var(--color-ok)').style('opacity', 0.09);
+    svg.append('g').attr('class', 'grid').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat('')).call((g) => g.select('.domain').remove());
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 100))).tickFormat((v) => DT.sgn(v, 1) + 'R'));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => DT.sgn(v, 1) + 'R'));
+    [[x(0), x(0), m.t, H - m.b], [m.l, W - m.r, y(0), y(0)]].forEach(([x1, x2, y1, y2]) => svg.append('line').attr('x1', x1).attr('x2', x2).attr('y1', y1).attr('y2', y2).style('stroke', 'var(--cds-chart-reference)'));
+    svg.append('text').attr('class', 'lbl').attr('x', W - m.r - 8).attr('y', m.t + 16).attr('text-anchor', 'end').text('Made money both times');
+    svg.append('text').attr('class', 'lbl').attr('x', (m.l + W - m.r) / 2).attr('y', H - 6).attr('text-anchor', 'middle').text('Older data, average R a trade');
+    svg.append('text').attr('class', 'lbl').attr('transform', `translate(12,${(m.t + H - m.b) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Newest month');
+    const sel = DT.state.market;
+    svg.append('g').selectAll('circle').data(d.data.slice().sort((a, b) => (a.market === sel) - (b.market === sel))).join('circle')
+      .attr('cx', (r) => x(r.train_avgR)).attr('cy', (r) => y(r.test_avgR)).attr('r', 5.5)
+      .style('fill', (r) => DT.color(r.market)).style('opacity', (r) => (!sel || r.market === sel ? 0.85 : 0.1))
+      .style('stroke', 'var(--color-bg)').style('stroke-width', 1.2)
+      .on('pointerenter pointermove', (ev, r) => {
+        const [px, py] = d3.pointer(ev, el);
+        tip.attr('hidden', null).html('');
+        const rt = DT.rule(r.entry_by, r.stop, r.target);
+        tip.append('div').style('font-weight', '600').text(r.market);
+        tip.append('div').text(rt.charAt(0).toUpperCase() + rt.slice(1) + (r.filter === 'past_winners' ? ', past winners only' : ', every stock'));
+        tip.append('div').text('Older: ' + DT.sgn(r.train_avgR, 3) + 'R over ' + d3.format(',')(r.train_n) + ' trades');
+        tip.append('div').text('Newest: ' + DT.sgn(r.test_avgR, 3) + 'R ±' + r.test_se.toFixed(3) + ' over ' + d3.format(',')(r.test_n));
+        const tw = tip.node().offsetWidth;
+        tip.style('left', Math.max(0, Math.min(px + 12, el.clientWidth - tw - 4)) + 'px').style('top', Math.max(0, py - 80) + 'px');
+      })
+      .on('pointerleave', () => tip.attr('hidden', true));
+  },
+});
+
+dash.draw('drift-chart', (el) => {
+  const d = dash.data('drift');
+  d3.select(el).selectAll('*').remove();
+  if (d.status !== 'ok' || !d.data.length) { d3.select(el).append('p').attr('class', d.status === 'error' ? 'dt-err' : 'dt-muted').text(d.status === 'error' ? 'The comparison did not load.' : d.status === 'ok' ? 'No comparison in this refresh.' : 'Loading…'); return; }
+  const rows = d.data, W = el.clientWidth;
+  const m = { t: 8, r: 56, b: 32, l: 128 };
+  const H = m.t + m.b + rows.length * 34;
+  const svg = d3.select(el).append('svg').attr('viewBox', [0, 0, W, H]).attr('height', H);
+  const e = d3.extent(rows.flatMap((r) => [r.breakout_pct, r.buy_hold_pct]).concat([0]));
+  const x = d3.scaleLinear().domain([e[0] - 0.03, e[1] + 0.03]).range([m.l, W - m.r]).nice();
+  const y = d3.scaleBand().domain(rows.map((r) => r.market + '|' + r.period)).range([m.t, H - m.b]).padding(0.3);
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W / 110))).tickFormat((v) => DT.sgn(v, 2) + '%'));
+  svg.append('line').attr('x1', x(0)).attr('x2', x(0)).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)');
+  const g = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r) => `translate(0,${y(r.market + '|' + r.period) + y.bandwidth() / 2})`);
+  g.append('text').attr('class', 'lbl').attr('x', m.l - 10).attr('dy', '0.35em').attr('text-anchor', 'end').text((r) => r.market + (r.period === 'test' ? ', newest' : ', older'));
+  g.append('line').attr('x1', (r) => x(r.buy_hold_pct)).attr('x2', (r) => x(r.breakout_pct)).style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 2);
+  g.append('circle').attr('cx', (r) => x(r.buy_hold_pct)).attr('r', 5).style('fill', 'var(--cds-chart-muted)');
+  g.append('circle').attr('cx', (r) => x(r.breakout_pct)).attr('r', 6).style('fill', (r) => DT.color(r.market));
+  g.append('text').attr('class', 'lbl').attr('x', (r) => x(Math.max(r.breakout_pct, r.buy_hold_pct)) + 10).attr('dy', '0.35em').text((r) => DT.sgn(r.edge_pct, 2));
+});
+
+dash.draw('bt-summary', (tb) => {
+  const d = dash.data('bt_summary');
+  tb.replaceChildren();
+  if (d.status !== 'ok') { const td = tb.insertRow().insertCell(); td.colSpan = 4; td.style.textAlign = 'left'; td.textContent = d.status === 'error' ? 'Did not load.' : 'Loading…'; return; }
+  d.data.filter((r) => r.versions).forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = DT.enc(r.market);
+    const c = (t, cls) => { const td = tr.insertCell(); td.textContent = t; if (cls) td.className = cls; };
+    c(r.market); c(String(r.both_pos));
+    c(DT.sgn(r.pick_train, 3) + 'R', r.pick_train > 0 ? 'dt-pos' : 'dt-neg');
+    c(DT.sgn(r.pick_test, 3) + 'R', r.pick_test > 0 ? 'dt-pos' : 'dt-neg');
+  });
+});
+
+dash.draw('pick-desc', (el) => {
+  const d = dash.data('bt_summary');
+  if (dtPending(el, d)) return;
+  el.textContent = d.data.filter((r) => r.versions).map((r) => r.market + ': ' + DT.rule(r.pick_entry_by, r.pick_stop, r.pick_target) + ' (±' + (r.pick_test_se || 0).toFixed(2) + 'R over ' + d3.format(',')(r.pick_test_n) + ' trades)').join('. ') + '.';
+});
+</script>

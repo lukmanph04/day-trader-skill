@@ -102,10 +102,45 @@ NYSE_EARLY_CLOSE = {  # 1:00 p.m. ET, from https://www.nyse.com/markets/hours-ca
     "2027-11-26": "day after Thanksgiving",
 }
 EARLY_MIN = 13 * 60
+ASX_EARLY_CLOSE = {"2026-12-24": "Christmas Eve", "2026-12-31": "New Year's Eve"}  # 2:10 p.m. Sydney
+
+# --market: us (the default and the original behaviour), asx (Sydney) or nse (India).
+MARKETS = {
+    "us": {"key": "us", "city": "New York", "tz": "ET", "offsets": (-4, -5), "open": 9 * 60 + 30,
+           "close": 16 * 60, "early": 13 * 60, "early_close": NYSE_EARLY_CLOSE, "suffix": ""},
+    "asx": {"key": "asx", "city": "Sydney", "tz": "Sydney time", "offsets": (11, 10), "open": 10 * 60,
+            "close": 16 * 60, "early": 14 * 60 + 10, "early_close": ASX_EARLY_CLOSE, "suffix": ".AX"},
+    # NSE trades to 15:30, but Yahoo leaves the 15:20 bar (and often 15:25) blank every day, so a
+    # replay day here ends at 15:15. Indian brokers square off intraday positions around 15:15 to 15:20.
+    "nse": {"key": "nse", "city": "Mumbai", "tz": "IST", "offsets": (5.5,), "open": 9 * 60 + 15,
+            "close": 15 * 60 + 15, "early": 15 * 60 + 15, "early_close": {}, "suffix": ".NS"},
+}
+MARKET = MARKETS["us"]
 
 
 class TMError(Exception):
     pass
+
+
+def set_market(name):
+    """Point the clock and the session length at one exchange: us, asx or nse."""
+    global MARKET, OPEN_MIN, CLOSE_MIN, SESSION_BARS, EARLY_MIN
+    key = (name or "us").lower()
+    if key not in MARKETS:
+        raise TMError("--market wants one of: %s" % ", ".join(MARKETS))
+    MARKET = MARKETS[key]
+    OPEN_MIN, CLOSE_MIN, EARLY_MIN = MARKET["open"], MARKET["close"], MARKET["early"]
+    SESSION_BARS = (CLOSE_MIN - OPEN_MIN) // 5
+    return MARKET
+
+
+def yahoo_symbol(sym):
+    """Our ticker -> Yahoo's. US: BRK.B -> BRK-B. ASX / NSE: BHP -> BHP.AX, RELIANCE -> RELIANCE.NS."""
+    s = sym.upper()
+    sfx = MARKET["suffix"]
+    if sfx:
+        return s if s.endswith(sfx) else s + sfx
+    return s.replace(".", "-")
 
 
 # ---------------------------------------------------------------- time (copied from trader-alerts)
@@ -116,10 +151,24 @@ def _nth_sunday(year, month, n):
     return d + datetime.timedelta(weeks=n - 1)
 
 
+def sydney_offset(utc):
+    """Hours from UTC for Sydney: +11 in daylight time (AEDT), +10 otherwise. AEDT runs from the
+    first Sunday of October to the first Sunday of April; both changes are 16:00 UTC the Saturday before."""
+    y = utc.year
+    std = datetime.datetime.combine(_nth_sunday(y, 4, 1) - datetime.timedelta(days=1), datetime.time(16, 0))
+    dst = datetime.datetime.combine(_nth_sunday(y, 10, 1) - datetime.timedelta(days=1), datetime.time(16, 0))
+    naive = utc.replace(tzinfo=None)
+    return 10 if std <= naive < dst else 11
+
+
 def eastern_offset(utc):
-    """Hours from UTC for New York: -4 in daylight time, -5 otherwise.
-    DST runs from 2:00 a.m. on the second Sunday of March to 2:00 a.m. on the
-    first Sunday of November (US rule since 2007)."""
+    """Hours from UTC for the market's city. New York (the default): -4 in daylight time,
+    -5 otherwise; DST runs from 2:00 a.m. on the second Sunday of March to 2:00 a.m. on the
+    first Sunday of November (US rule since 2007). Sydney: sydney_offset. India: +5:30."""
+    if MARKET["key"] == "nse":
+        return 5.5
+    if MARKET["key"] == "asx":
+        return sydney_offset(utc)
     y = utc.year
     start = datetime.datetime.combine(_nth_sunday(y, 3, 2), datetime.time(7, 0))   # 2:00 EST
     end = datetime.datetime.combine(_nth_sunday(y, 11, 1), datetime.time(6, 0))    # 2:00 EDT
@@ -132,11 +181,12 @@ def to_eastern(utc):
 
 
 def eastern_to_utc(local):
-    for off in (-4, -5):
+    offs = MARKET["offsets"]
+    for off in offs:
         utc = local - datetime.timedelta(hours=off)
         if eastern_offset(utc) == off:
             return utc
-    return local + datetime.timedelta(hours=5)
+    return local - datetime.timedelta(hours=offs[-1])
 
 
 def parse_now(text):
@@ -147,7 +197,7 @@ def parse_now(text):
     try:
         dt = datetime.datetime.fromisoformat(t)
     except ValueError:
-        raise TMError("--now wants a time like \"2026-10-19 10:15\" (New York) or ...Z (UTC)")
+        raise TMError("--now wants a time like \"2026-10-19 10:15\" (%s) or ...Z (UTC)" % MARKET["city"])
     if dt.tzinfo is None:
         return eastern_to_utc(dt)
     return (dt - dt.utcoffset()).replace(tzinfo=None)
@@ -161,7 +211,7 @@ def parse_clock(text, what):
     """'10:15 AM', '10:15am', '15:55' or '3:55' (a bare 1 to 8 o'clock means p.m.) -> minutes after midnight."""
     m = re.match(r"^\s*(\d{1,2}):(\d{2})\s*(?:([AaPp])\.?\s*[Mm]\.?)?\s*$", str(text or ""))
     if not m:
-        raise TMError("%s wants a New York time like 10:15 AM or 15:55, not %r" % (what, text))
+        raise TMError("%s wants a %s time like 10:15 AM or 15:55, not %r" % (what, MARKET["city"], text))
     h, mi, ap = int(m.group(1)), int(m.group(2)), (m.group(3) or "").lower()
     if mi > 59 or h > 23 or (ap and not 1 <= h <= 12):
         raise TMError("%s %r is not a clock time" % (what, text))
@@ -187,7 +237,7 @@ def clock24(minutes):
 
 def chart_url(sym, host="query2"):
     return "https://%s.finance.yahoo.com/v8/finance/chart/%s?range=60d&interval=5m" % (
-        host, urllib.parse.quote(sym.upper().replace(".", "-")))
+        host, urllib.parse.quote(yahoo_symbol(sym)))
 
 
 def _sleep(seconds):
@@ -569,8 +619,8 @@ def normalize_plan(raw, src="flags"):
     if k is None:
         raise TMError("the plan needs entry_time (the entry bar's close, e.g. 10:15 AM) or entry_bar")
     if not 0 <= k <= SESSION_BARS - 2:
-        raise TMError("the entry must close between 9:35 AM and 3:55 PM to leave bars to replay "
-                      "(got %s)" % clock12(OPEN_MIN + 5 * (k + 1)))
+        raise TMError("the entry must close between %s and %s to leave bars to replay "
+                      "(got %s)" % (clock12(OPEN_MIN + 5), clock12(CLOSE_MIN - 5), clock12(OPEN_MIN + 5 * (k + 1))))
     orng = raw.get("opening_range") or {}
     or_min = orng.get("minutes", 15) if isinstance(orng, dict) else 15
     try:
@@ -624,7 +674,7 @@ def resolve_rule(plan, entry_day):
 # ---------------------------------------------------------------- the run
 
 def _until12(mc):
-    t = mc.get("until") or "16:00"
+    t = mc.get("until") or clock24(CLOSE_MIN)
     return clock12(int(t[:2]) * 60 + int(t[3:]))
 
 
@@ -686,7 +736,7 @@ def time_machine(text, plan, now_utc, replays=10000, seed=19, window=2, until=No
     result = chart_result(text, sym)
     meta, bars, dropped = parse_bars(result, now_utc)
     msym = str(meta.get("symbol") or "").upper()
-    if msym and msym != sym.replace(".", "-"):
+    if msym and msym != yahoo_symbol(sym):
         raise TMError("the data is for %s but the plan is for %s" % (msym, sym))
     gran = meta.get("dataGranularity")
     if gran and gran != "5m":
@@ -694,7 +744,7 @@ def time_machine(text, plan, now_utc, replays=10000, seed=19, window=2, until=No
     if not bars:
         raise TMError("no complete 5-minute bars for %s in the data" % sym)
     k = plan["entry_bar"]
-    early = plan["date"] in NYSE_EARLY_CLOSE
+    early = plan["date"] in MARKET["early_close"]
     end_min = EARLY_MIN if early else CLOSE_MIN
     until_min = end_min if until is None else parse_clock(until, "--until")
     if (until_min - OPEN_MIN) % 5 or until_min > end_min:
@@ -735,12 +785,12 @@ def time_machine(text, plan, now_utc, replays=10000, seed=19, window=2, until=No
                    "note": "skipped: the history replay knows the opening-range breakout (orb) only, "
                            "this plan's setup is %r" % plan["setup"]}
     last_bar = bars[-1]
-    return {
+    doc = {
         "created_by": "trader-timemachine",
         "created_at": now_utc.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "source": source,
         "data": {"symbol": msym or sym, "interval": "5m", "range": "60d",
-                 "last_bar": "%s %s ET" % (last_bar["date"], last_bar["start"]),
+                 "last_bar": "%s %s %s" % (last_bar["date"], last_bar["start"], MARKET["tz"]),
                  "dropped": dropped, "short_sessions_left_out": short},
         "plan": plan_out,
         "mc": mc,
@@ -751,6 +801,9 @@ def time_machine(text, plan, now_utc, replays=10000, seed=19, window=2, until=No
         "note": ("A simulation built from %s's own last %d full sessions. It is not a prediction: earnings, "
                  "news and halts can do things those sessions never did. Same seed, same numbers." % (sym, len(sessions))),
     }
+    if MARKET["key"] != "us":
+        doc["market"] = MARKET["key"]
+    return doc
 
 
 # ---------------------------------------------------------------- output
@@ -909,15 +962,39 @@ def cmd_chart(a):
     return 0
 
 
+def _market_from_files(a):
+    """The plan's "market" (when the plan comes from a file), else trader/config.json's. None if neither says."""
+    paths = ([] if a.symbol else [a.plan]) + ["trader/config.json"]
+    if getattr(a, "from_file", None):
+        paths.insert(0, a.from_file)
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as fh:
+                doc = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if not isinstance(doc, dict):
+            continue
+        inner = doc.get("plan")
+        m = doc.get("market") or (inner.get("market") if isinstance(inner, dict) else None)
+        if m:
+            return str(m)
+    return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Time Machine: replay a planned day trade (trader-timemachine).")
     sub = ap.add_subparsers(dest="cmd")
 
     def common(p):
+        p.add_argument("--market", choices=sorted(MARKETS),
+                       help="us (default), asx (Sydney, 10:00 to 16:00) or nse (India, 9:15 to 15:15, see "
+                            "the docs); else the "
+                            "plan's \"market\", else \"market\" in trader/config.json")
         p.add_argument("--plan", default="trader/plan.json", help="the plan from trader-exit")
         p.add_argument("--symbol", help="or give the plan as flags: ticker")
         p.add_argument("--side", default="buy", choices=["buy", "sell"])
-        p.add_argument("--date", help="the plan's day, YYYY-MM-DD (default today, New York)")
+        p.add_argument("--date", help="the plan's day, YYYY-MM-DD (default today in the market's city)")
         p.add_argument("--entry", type=float)
         p.add_argument("--stop", type=float)
         p.add_argument("--target", type=float)
@@ -928,9 +1005,11 @@ def main(argv=None):
         p.add_argument("--replays", type=int, default=10000)
         p.add_argument("--seed", type=int, default=19)
         p.add_argument("--window", type=int, default=2, help="draw from the same time of day +- this many bars")
-        p.add_argument("--until", help="end each replay at this time (default 16:00, the close)")
+        p.add_argument("--until", help="end each replay at this time (default the close: us 16:00, asx 16:00, "
+                                       "nse 15:15)")
         p.add_argument("--offline", metavar="FILE", help="a saved Yahoo chart JSON (.json or .json.gz), no network")
-        p.add_argument("--now", help='pretend it is this time ("2026-10-19 10:15" New York, or ISO with Z)')
+        p.add_argument("--now", help='pretend it is this time ("2026-10-19 10:15" in the market\'s city, '
+                                     'or ISO with Z)')
 
     p = sub.add_parser("run", help="replay the plan: 10,000 simulated sessions plus the history")
     common(p)
@@ -946,6 +1025,7 @@ def main(argv=None):
         ap.print_help()
         return 1
     try:
+        set_market(a.market or _market_from_files(a) or "us")
         return {"run": cmd_run, "chart": cmd_chart}[a.cmd](a)
     except TMError as e:
         print("timemachine.py: %s" % e, file=sys.stderr)

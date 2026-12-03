@@ -12,8 +12,9 @@ description: >-
   "replay this trade", "what are the odds", "simulate this trade", "monte
   carlo", "backtest this setup", "how often does this hit the target", "is
   this a coin flip", or after /trader-exit writes a plan, before
-  /trader-budget.
-argument-hint: "[path to plan.json, or TICKER]"
+  /trader-budget. Works on ASX (--market asx) and NSE India (--market nse)
+  stocks too.
+argument-hint: "[path to plan.json, or TICKER] [--market us|asx|nse]"
 ---
 
 # trader-timemachine
@@ -95,6 +96,29 @@ plain line, when there are fewer than 20 full sessions, when the entry bar is
 not in the data (wrong date, not closed yet, a future day), or when the plan
 does not make sense (a stop above a buy's entry, an entry off the 5-minute
 grid). A live in-progress bar is never used.
+
+## ASX and NSE India
+
+`--market asx` or `--market nse` (or `"market"` in the plan or in
+`trader/config.json`) sets the session, the time zone and the Yahoo ticker.
+Times in `--entry-time`, `--until` and `--now` are then local to that market.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/timemachine.py" run --market asx --symbol CPU --date 2026-11-30 \
+    --entry 47.38 --stop 47.10 --target 47.66 --entry-time "10:20 AM"
+python3 "${CLAUDE_SKILL_DIR}/timemachine.py" run --market nse --symbol AXISBANK --date 2026-11-30 \
+    --entry 1405.40 --stop 1395.00 --target 1415.80 --entry-time "9:35 AM"
+```
+
+| | session in the pool | replay ends (default `--until`) |
+| --- | --- | --- |
+| ASX | 10:00 to 16:00 Sydney time, 72 bars | 4:00 PM (2:10 PM on 24 and 31 Dec) |
+| NSE | 9:15 to 15:15 IST, 72 bars | 3:15 PM |
+
+The NSE trades until 3:30 PM, but Yahoo leaves the 3:20 PM bar blank every
+day (and often 3:25), so no Indian session would ever count as full. The pool
+ends at 3:15 PM instead. Most Indian brokers square off intraday positions
+between 3:15 and 3:20 PM anyway, so a day trade there is out by then.
 
 ## Steps
 

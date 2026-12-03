@@ -1,6 +1,6 @@
 # The Day Trader skill
 
-11 Claude skills for day trading: scan thousands of charts, track breaking news, time every entry and exit, and replay every outcome before you risk a dollar.
+12 Claude skills for day trading: scan thousands of charts, track breaking news, time every entry and exit, and replay every outcome before you risk a dollar.
 
 Free, MIT, no signup, no API key. The tools are plain Python that read free
 public data: Yahoo Finance charts, Nasdaq Trader's symbol lists, SEC EDGAR
@@ -57,7 +57,7 @@ The tools need Python 3.8 or newer. Nothing to pip install. The SEC tools
 email in `trader/config.json` (`"sec_user_agent": "Your Name you@example.com"`)
 or in the `SEC_USER_AGENT` environment variable.
 
-## The eleven
+## The twelve
 
 | command | job | what it does |
 | --- | --- | --- |
@@ -72,6 +72,7 @@ or in the `SEC_USER_AGENT` environment variable.
 | `/trader-alerts` | Price Alerts | Rings when a price, a stop or the opening bell hits. |
 | `/trader-analyst` | Earnings Analyst | Reads earnings reports and sums up what changed. |
 | `/trader-pelosi` | Pelosi Tracker | Reads Congress's stock-trade disclosures the minute they are filed. |
+| `/trader-dashboard` | Dashboard | One page for the US, ASX and NSE India: stocks to watch, the last session's breakouts with their odds, and whether the rule held up. |
 
 ## How to use it
 
@@ -152,6 +153,45 @@ for the 60 days to October 19 2026, the 10:15 AM opening-range scan, Yahoo's
 TSLA headlines that morning, the House Clerk's 2026 index, real PTR text and
 real XBRL facts. They reproduce every number in the example above.
 
+## Australia and India
+
+The scanner and the Time Machine also work on the ASX and on India's NSE.
+Add `--market asx` or `--market nse`, or put `"market": "asx"` in
+`trader/config.json`:
+
+```bash
+python3 trader-scanner/scan.py universe --market asx                    # ~1,800 ASX codes, ASX directory
+python3 trader-scanner/scan.py daily --market nse                       # ~2,400 NSE EQ stocks
+python3 trader-scanner/scan.py orb --market asx                         # after 10:20 AM Sydney time
+python3 trader-timemachine/timemachine.py run --market nse --symbol AXISBANK --date 2026-11-30 \
+    --entry 1405.40 --stop 1395.00 --target 1415.80 --entry-time "9:35 AM"
+```
+
+Tickers are the exchange's own (`BHP`, `RELIANCE`); the tools add Yahoo's
+`.AX` or `.NS`. Times are local: Sydney for the ASX (10:00 to 16:00), IST for
+the NSE (9:15 to 15:30). The other skills still assume the US, and Alpaca
+cannot trade either market, so nothing here places an Australian or Indian
+order. Details in `trader-scanner/SKILL.md` and `trader-timemachine/SKILL.md`.
+
+## The dashboard
+
+`/trader-dashboard` puts all three markets on one page, a Claude artifact:
+a shortlist of stocks to watch at the next open (with 3-month price lines),
+every opening-range breakout from the last session with the Time Machine's
+odds and what really happened, the 60-version backtest judged on data it
+never saw, and whether a breakout beat simply buying. One command builds the
+data:
+
+```bash
+python3 trader-dashboard/refresh.py                                    # US, ASX, NSE: about 25 minutes
+python3 trader-dashboard/refresh.py --markets nse --skip-backtest      # quicker
+```
+
+It writes five JSON files to `trader/dashboard/`. Claude uploads them to the
+artifact (`trader-dashboard/page/` holds the page), and a cloud scheduled task
+can refresh it every weekday. The shortlist is a list of charts to watch,
+never a list of stocks to buy.
+
 ## Fine print
 
 **Not financial advice.** This is software that reads public data and does
@@ -210,6 +250,7 @@ trader-broker/      SKILL.md, ticket.py, claude_desktop_config.example.json
 trader-alerts/      SKILL.md, alerts.py, alerts.example.json
 trader-analyst/     SKILL.md, facts.py, metrics.example.json
 trader-pelosi/      SKILL.md, ptr.py
+trader-dashboard/   SKILL.md, refresh.py and its helpers, page/ (the artifact's page)
 tests/              unittest suite + offline fixtures
 ```
 
