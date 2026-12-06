@@ -1,6 +1,6 @@
 """Rank the daily scanner's setups into a short watchlist per market, with 3-month price lines.
 
-usage: python shortlist.py <work_dir> <out.json> [markets=us,asx,nse] [per_market=6]
+usage: python shortlist.py <work_dir> <out.json> [markets=us,asx,nse,uk,eu] [per_market=6]
 Reads <work>/<market>/daily.json (trader-scanner daily) and <work>/trader/universe*.txt for names.
 Score (higher is better), all from the daily closes:
   +2 20-day closing-high breakout, +2 bull flag, +1 reclaimed the 20-day average
@@ -18,12 +18,14 @@ import urllib.parse
 import urllib.request
 
 run, out = sys.argv[1], sys.argv[2]
-wanted = (sys.argv[3] if len(sys.argv) > 3 else "us,asx,nse").split(",")
+wanted = (sys.argv[3] if len(sys.argv) > 3 else "us,asx,nse,uk,eu").split(",")
 per = int(sys.argv[4]) if len(sys.argv) > 4 else 6
 CODE = open(__file__, encoding="utf-8").read()
 MK = {"us": ("US", "", "$", "trader/universe.txt", "us/daily.json"),
       "asx": ("ASX", ".AX", "A$", "trader/universe-asx.txt", "asx/daily.json"),
-      "nse": ("NSE India", ".NS", "Rs ", "trader/universe-nse.txt", "nse/daily.json")}
+      "nse": ("NSE India", ".NS", "Rs ", "trader/universe-nse.txt", "nse/daily.json"),
+      "uk": ("UK", ".L", "GBp ", "trader/universe-uk.txt", "uk/daily.json"),
+      "eu": ("EU", "", "EUR ", "trader/universe-eu.txt", "eu/daily.json")}
 LABEL = {"breakout_20d": "20-day high", "bull_flag": "Bull flag", "reclaim_ma20": "Back above 20-day avg"}
 MOMENTUM = set(LABEL)
 

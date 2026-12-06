@@ -1,6 +1,6 @@
 """Package the scans, Time Machine replays, backtests and drift checks into the dashboard's data files.
 
-usage: python build_data.py <work_dir> <out_dir> [markets=us,asx,nse]
+usage: python build_data.py <work_dir> <out_dir> [markets=us,asx,nse,uk,eu]
 Reads <work>/<market>/{daily,orb,tm,bt}.json and drift.txt (written by refresh.py).
 Writes setups.json, markets.json, backtest.json and drift.json into <out>, each {rows, meta}.
 A market without a backtest this run keeps no backtest rows (refresh.py --skip-backtest
@@ -12,9 +12,9 @@ import re
 import sys
 
 work, out = sys.argv[1], sys.argv[2]
-mks = (sys.argv[3] if len(sys.argv) > 3 else "us,asx,nse").split(",")
+mks = (sys.argv[3] if len(sys.argv) > 3 else "us,asx,nse,uk,eu").split(",")
 CODE = open(__file__, encoding="utf-8").read()
-LABEL = {"us": "US", "asx": "ASX", "nse": "NSE India"}
+LABEL = {"us": "US", "asx": "ASX", "nse": "NSE India", "uk": "UK", "eu": "EU"}
 
 
 def path(mk, name):
@@ -63,7 +63,7 @@ dump("markets.json", markets, ["<market>/orb.json", "<market>/tm.json"])
 
 # backtest: 60 rule versions per market, older sessions vs the newest 20 -----------------------------
 bt = []
-for mk in ("us", "asx", "nse"):
+for mk in ("us", "asx", "nse", "uk", "eu"):
     if not os.path.exists(path(mk, "bt.json")):
         continue
     d = load(path(mk, "bt.json"))
@@ -86,7 +86,7 @@ dump("backtest.json", bt, ["<market>/bt.json"])
 LINE = re.compile(r"(\w+) (train|test)\s*\| buy-9:45-hold n=\s*(\d+) avg ([+-]?[\d.]+)% \| breakout n=\s*(\d+) "
                   r"avg ([+-]?[\d.]+)% \(([+-]?[\d.]+)R\) \| market-average day up on (\d+) of (\d+) days")
 drift = []
-for mk in ("us", "asx", "nse"):
+for mk in ("us", "asx", "nse", "uk", "eu"):
     if not os.path.exists(path(mk, "drift.txt")):
         continue
     for m in LINE.finditer(open(path(mk, "drift.txt"), encoding="utf-8").read()):

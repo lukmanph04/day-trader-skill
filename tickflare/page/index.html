@@ -6,7 +6,7 @@
 .tf {
   --bg: #0a0c11; --panel: #11141b; --panel2: #161a23; --line: #232937; --fg: #eef1f6; --muted: #8b94a7; --faint: #5c6578;
   --flare: #ff6a1f; --flare2: #ffb547; --up: #2fd38a; --down: #ff5468; --flat: #4a5266;
-  --us: #6aa8ff; --asx: #f5c542; --nse: #ff6a1f;
+  --us: #6aa8ff; --asx: #f5c542; --nse: #ff6a1f; --uk: #ff5fb8; --eu: #a98bff;
   color-scheme: dark; background: var(--bg); color: var(--fg); font-family: var(--font-anthropic-sans);
   display: flex; flex-direction: column; gap: 56px; padding: clamp(18px, 4vw, 44px); padding-bottom: 56px; min-height: 100%;
 }
@@ -35,7 +35,7 @@
 .tf-seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .tf-seg button:focus-visible, .tf-more:focus-visible { outline: 2px solid var(--flare); outline-offset: 2px; }
 .tf-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
-.d-us { background: var(--us); } .d-asx { background: var(--asx); } .d-nse { background: var(--nse); }
+.d-us { background: var(--us); } .d-asx { background: var(--asx); } .d-nse { background: var(--nse); } .d-uk { background: var(--uk); } .d-eu { background: var(--eu); }
 
 .tf-markets { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
 .tf-mkt { background: var(--panel); padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -169,7 +169,7 @@
 .tf-badge.good { box-shadow: 0 0 16px rgba(47, 211, 138, 0.6); }
 .tf-badge.bad { border: 1px solid rgba(255, 84, 104, 0.45); box-shadow: 0 0 14px rgba(255, 84, 104, 0.25); }
 .tf-dot { box-shadow: 0 0 10px currentColor, 0 0 6px rgba(255,255,255,0.3); }
-.d-us { color: var(--us); } .d-asx { color: var(--asx); } .d-nse { color: var(--nse); }
+.d-us { color: var(--us); } .d-asx { color: var(--asx); } .d-nse { color: var(--nse); } .d-uk { color: var(--uk); } .d-eu { color: var(--eu); }
 .tf-strip i.s-target, .tf-waffle i.on { box-shadow: 0 0 8px rgba(47, 211, 138, 0.7); }
 .tf-strip i.s-stop { box-shadow: 0 0 8px rgba(255, 84, 104, 0.55); }
 .tf-meter-bar i.on { box-shadow: 0 0 8px rgba(255, 106, 31, 0.7); }
@@ -205,12 +205,14 @@
     </div>
     <span class="tf-date" data-draw="updated">—</span>
     <div class="tf-clocks" data-draw="clocks" aria-label="Market clocks"></div>
-    <p class="tf-verdict" data-read lang="en">Only India's breakout rule has held up: <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=NSE%20India" class="dash-skeleton">—</b> of 60 versions won twice, against <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=US" class="dash-skeleton">—</b> in the US and <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=ASX" class="dash-skeleton">—</b> on the ASX.</p>
+    <p class="tf-verdict" data-draw="verdict" data-source="bt_summary" data-read lang="en">—</p>
     <div class="tf-seg" role="group" aria-label="Market">
       <button type="button" data-mkt="" aria-pressed="true">All</button>
       <button type="button" data-mkt="US" aria-pressed="false"><i class="tf-dot d-us"></i>US</button>
       <button type="button" data-mkt="ASX" aria-pressed="false"><i class="tf-dot d-asx"></i>ASX</button>
       <button type="button" data-mkt="NSE India" aria-pressed="false"><i class="tf-dot d-nse"></i>NSE India</button>
+      <button type="button" data-mkt="UK" aria-pressed="false"><i class="tf-dot d-uk"></i>UK</button>
+      <button type="button" data-mkt="EU" aria-pressed="false"><i class="tf-dot d-eu"></i>EU</button>
     </div>
     <div class="tf-markets" id="markets">
       <article class="tf-mkt" id="mkt-us">
@@ -227,6 +229,16 @@
         <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-nse"></i>NSE India</span><span class="tf-badge" data-draw="rulebadge" data-source="bt_summary" data-where="market=NSE%20India">—</span></div>
         <div class="tf-stat"><span class="tf-big" data-draw="val" data-fmt="int" data-source="markets" data-field="breakouts" data-where="market=NSE%20India">—</span><span class="tf-statlbl">first-hour breakouts</span></div>
         <div class="tf-strip" data-draw="strip" data-source="setups" data-where="market=NSE%20India" aria-label="NSE India breakout results"></div>
+      </article>
+      <article class="tf-mkt" id="mkt-uk">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-uk"></i>UK</span><span class="tf-badge" data-draw="rulebadge" data-source="bt_summary" data-where="market=UK">—</span></div>
+        <div class="tf-stat"><span class="tf-big" data-draw="val" data-fmt="int" data-source="markets" data-field="breakouts" data-where="market=UK">—</span><span class="tf-statlbl">first-hour breakouts</span></div>
+        <div class="tf-strip" data-draw="strip" data-source="setups" data-where="market=UK" aria-label="UK breakout results"></div>
+      </article>
+      <article class="tf-mkt" id="mkt-eu">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-eu"></i>EU</span><span class="tf-badge" data-draw="rulebadge" data-source="bt_summary" data-where="market=EU">—</span></div>
+        <div class="tf-stat"><span class="tf-big" data-draw="val" data-fmt="int" data-source="markets" data-field="breakouts" data-where="market=EU">—</span><span class="tf-statlbl">first-hour breakouts</span></div>
+        <div class="tf-strip" data-draw="strip" data-source="setups" data-where="market=EU" aria-label="EU breakout results"></div>
       </article>
     </div>
     <div class="tf-legend"><span><i class="s-target"></i>Hit target</span><span><i class="s-open"></i>Neither</span><span><i class="s-stop"></i>Hit stop</span><span>One square per replayed breakout</span></div>
@@ -318,6 +330,18 @@
         <div class="tf-pline"><span>Best version, newest month</span><b data-draw="val" data-fmt="r" data-source="bt_summary" data-field="pick_test" data-where="market=NSE%20India">—</b></div>
         <div class="tf-pline"><span>Breakout vs plain buy</span><b data-draw="val" data-fmt="spct" data-source="drift_test" data-field="edge_pct" data-where="market=NSE%20India">—</b></div>
       </article>
+      <article class="tf-pcard" id="proof-uk">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-uk"></i>UK</span><span class="tf-statlbl"><b class="tf-num" data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=UK">—</b> of 60 held up</span></div>
+        <div class="tf-waffle" data-draw="waffle" data-source="bt_summary" data-where="market=UK" role="img" aria-label="UK: versions that held up out of 60"></div>
+        <div class="tf-pline"><span>Best version, newest month</span><b data-draw="val" data-fmt="r" data-source="bt_summary" data-field="pick_test" data-where="market=UK">—</b></div>
+        <div class="tf-pline"><span>Breakout vs plain buy</span><b data-draw="val" data-fmt="spct" data-source="drift_test" data-field="edge_pct" data-where="market=UK">—</b></div>
+      </article>
+      <article class="tf-pcard" id="proof-eu">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-eu"></i>EU</span><span class="tf-statlbl"><b class="tf-num" data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=EU">—</b> of 60 held up</span></div>
+        <div class="tf-waffle" data-draw="waffle" data-source="bt_summary" data-where="market=EU" role="img" aria-label="EU: versions that held up out of 60"></div>
+        <div class="tf-pline"><span>Best version, newest month</span><b data-draw="val" data-fmt="r" data-source="bt_summary" data-field="pick_test" data-where="market=EU">—</b></div>
+        <div class="tf-pline"><span>Breakout vs plain buy</span><b data-draw="val" data-fmt="spct" data-source="drift_test" data-field="edge_pct" data-where="market=EU">—</b></div>
+      </article>
     </div>
     <p class="tf-sub" data-draw="pick-desc">—</p>
   </section>
@@ -331,7 +355,7 @@
       <dt>Tested twice</dt><dd>About 60 days of 5-minute bars, split in two. A version must make money on the older part and on the newest 20 sessions.</dd>
       <dt>Breakout vs plain buy</dt><dd>The breakout's average return a trade minus buying every stock at the end of the opening range: how much was the rule, not the market rising.</dd>
       <dt>Score</dt><dd>+2 a 20-day closing high, +2 a bull flag, +1 back above the 20-day average, +1 above the 50-day, +1 the 20-day above the 50-day, +1 RSI 55 to 68; -1 up over 12% in 5 days, -1 RSI over 72.</dd>
-      <dt>Costs</dt><dd>0.05% a round trip in the US, 0.1% on the ASX and NSE.</dd>
+      <dt>Costs</dt><dd>0.05% a round trip in the US, 0.1% on the ASX, NSE and EU exchanges, 0.6% in the UK, where every share purchase pays 0.5% stamp duty even when sold the same day.</dd>
     </dl>
   </details>
   <p class="tf-foot">Tickflare is research built from free, delayed Yahoo Finance data. It is not financial advice and never places a trade. Paper trade first.</p>
@@ -339,8 +363,8 @@
 
 <script>
 window.TF = (function () {
-  const MKTS = ['US', 'ASX', 'NSE India'];
-  const COLOR = { 'US': 'var(--us)', 'ASX': 'var(--asx)', 'NSE India': 'var(--nse)' };
+  const MKTS = ['US', 'ASX', 'NSE India', 'UK', 'EU'];
+  const COLOR = { 'US': 'var(--us)', 'ASX': 'var(--asx)', 'NSE India': 'var(--nse)', 'UK': 'var(--uk)', 'EU': 'var(--eu)' };
   const state = { market: '', showAll: false };
   const sgn = (v, d) => { const r = +(+v).toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(d); };
   const fmt = { int: (v) => d3.format(',')(v), pct0: (v) => d3.format('.0%')(v), r: (v) => sgn(v, 2) + 'R', spct: (v) => sgn(v, 2) + '%' };
@@ -368,7 +392,7 @@ dash.calc('bt_summary', {
   inputs: ['backtest'],
   title: 'Backtest summary',
   description: 'Per market: versions positive on the older data, the newest month, and both; plus the best older-data version that trades every stock and its newest-month result.',
-  fn: (backtest) => ['US', 'ASX', 'NSE India'].map((market) => {
+  fn: (backtest) => TF.MKTS.map((market) => {
     const rows = backtest.filter((r) => r.market === market);
     const pick = rows.filter((r) => r.filter !== 'past_winners').reduce((a, r) => (!a || r.train_avgR > a.train_avgR ? r : a), null);
     return {
@@ -419,7 +443,8 @@ dash.draw('val', (el) => {
 
 dash.draw('clocks', (el) => {
   // local time and open or closed by the clock (weekday hours only; exchange holidays are not known here)
-  const M = [['US', 'America/New_York', 570, 960], ['ASX', 'Australia/Sydney', 600, 960], ['NSE India', 'Asia/Kolkata', 555, 930]];
+  const M = [['US', 'America/New_York', 570, 960], ['ASX', 'Australia/Sydney', 600, 960], ['NSE India', 'Asia/Kolkata', 555, 930],
+    ['UK', 'Europe/London', 480, 990], ['EU', 'Europe/Berlin', 540, 1050]];
   el.replaceChildren();
   M.forEach(([mk, tz, open, close]) => {
     const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -435,6 +460,19 @@ dash.draw('clocks', (el) => {
   });
 });
 setInterval(() => dash.draw('clocks'), 30000);
+
+dash.draw('verdict', (el) => {
+  const d = dash.data('bt_summary');
+  if (tfPending(el, d)) return;
+  const rows = d.data.filter((r) => r.versions);
+  el.replaceChildren();
+  if (!rows.length) { el.textContent = 'No backtest in this run.'; return; }
+  const ok = rows.filter(TF.held).map((r) => r.market);
+  el.append(ok.length ? 'The breakout rule held up in ' + ok.join(' and ') + '. ' : 'The breakout rule held up in no market. ',
+    'Versions that won twice, out of 60: ');
+  rows.forEach((r, i) => { el.append((i ? ', ' : '') + r.market + ' '); el.append(TF.el('b', null, String(r.both_pos))); });
+  el.append('.');
+});
 
 dash.draw('updated', (el) => {
   const d = dash.data('markets');

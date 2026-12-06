@@ -9,13 +9,16 @@ description: >-
   intraday opening-range breakout scan on 5-minute bars, then writes
   trader/watchlist.json for trader-news and trader-entry. Also scans the
   Australian market (--market asx, ASX company directory, Sydney hours) and
-  India's NSE (--market nse, NSE equity list, IST hours). Free Yahoo data,
+  India's NSE (--market nse, NSE equity list, IST hours), the UK (--market uk,
+  FTSE 350, London hours) and the EU (--market eu, the DAX, CAC 40, AEX, FTSE
+  MIB, IBEX 35 and Euro Stoxx 50 members, CET hours). Free Yahoo data,
   bar by bar. Use when the user says "scan the market", "find me setups",
   "what is breaking out", "opening range breakouts", "scan for bull flags",
   "oversold stocks", "pre-market scan", "build my watchlist", "what should I
-  look at today", "scan the ASX", "scan Indian stocks", "scan the NSE", or at
+  look at today", "scan the ASX", "scan Indian stocks", "scan the NSE", "scan the FTSE", "scan UK stocks", "scan Europe", "scan the
+  DAX", or at
   the start of a trading day before /trader-news.
-argument-hint: "[universe | daily | orb] [--market us|asx|nse] [--at HH:MM]"
+argument-hint: "[universe | daily | orb] [--market us|asx|nse|uk|eu] [--at HH:MM]"
 ---
 
 # trader-scanner
@@ -51,8 +54,8 @@ reason is one plain line).
 | --- | --- |
 | `trader/universe.txt` | written by `universe`: one `SYMBOL\|Name` a line, read by `daily` and `orb` |
 | `trader/watchlist.json` | written by `daily` and `orb`: `mode`, `as_of`, `universe`, `scanned`, `failed`, `hits[]`. trader-news and trader-entry read `hits[].symbol` |
-| `trader/universe-asx.txt`, `trader/universe-nse.txt` | the same, written by `universe --market asx` / `--market nse` |
-| `trader/config.json` | read by `orb`: `no_entries_after` (default 15:30; NSE 15:00). Read by every command: `market` (`us`, `asx` or `nse`) when `--market` is not given |
+| `trader/universe-asx.txt`, `trader/universe-nse.txt`, `trader/universe-uk.txt`, `trader/universe-eu.txt` | the same, written by `universe --market asx` / `nse` / `uk` / `eu` |
+| `trader/config.json` | read by `orb`: `no_entries_after` (default 15:30; NSE 15:00). Read by every command: `market` (`us`, `asx`, `nse`, `uk` or `eu`) when `--market` is not given |
 
 ## The universe
 
@@ -185,6 +188,47 @@ Things to know:
 
 Tested on 30 Nov 2026, live: 1,833 ASX codes (246 past the daily filters, 65
 with a setup) and 2,431 NSE stocks (847 past the filters, 301 with a setup).
+
+## Other markets: the UK and the EU
+
+`--market uk` and `--market eu` work the same way.
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scan.py" universe --market uk     # FTSE 350 -> trader/universe-uk.txt
+python3 "${CLAUDE_SKILL_DIR}/scan.py" daily --market eu        # CET
+python3 "${CLAUDE_SKILL_DIR}/scan.py" orb --market uk          # after 8:20 AM London time
+python3 "${CLAUDE_SKILL_DIR}/scan.py" orb --market eu --symbols SAP.DE,AIR.PA --at 09:45
+```
+
+| | UK (`uk`) | EU (`eu`) |
+| --- | --- | --- |
+| list | FTSE 100 + FTSE 250 members, from Wikipedia's constituents tables | DAX, CAC 40, AEX, FTSE MIB, IBEX 35 and Euro Stoxx 50 members, from Wikipedia; only exchanges that trade 9:00 to 17:30 CET (Xetra, Euronext, Milan, Madrid, Helsinki, Dublin, Lisbon, Vienna) |
+| tickers | `HSBA`, `BT-A`; Yahoo gets `HSBA.L` | with their exchange suffix: `SAP.DE`, `AIR.PA`, `ENEL.MI` |
+| session | 8:00 to 16:30 London time (GMT / BST) | 9:00 to 17:30 CET / CEST |
+| opening range (15 min) | 8:00 to 8:15; first orb after 8:20 | 9:00 to 9:15; first orb after 9:20 |
+| no new entries after | 16:00 | 17:00 |
+| price floor | 50p (UK prices are in pence) | 1 euro |
+| daily volume floor | 300,000 shares | 200,000 shares |
+| holidays | LSE 2026 and 2027, 12:30 closes on 24 and 31 December | the days all four exchange groups shut (New Year, Good Friday, Easter Monday, 1 May, Christmas); 14:00 on 24 and 31 December |
+
+Things to know:
+
+- No exchange offers a free machine-readable list of these markets, so the
+  list is the index members on Wikipedia. It changes when the indices change;
+  run `universe` again now and then.
+- Summer time in both starts at 01:00 UTC on the last Sunday of March and
+  ends at 01:00 UTC on the last Sunday of October. The tool works it out.
+- One country's own holiday (a German or Italian bank holiday) is not listed:
+  on that day only that exchange's stocks have no bars. Xetra is shut on 24
+  and 31 December.
+- UK share purchases pay 0.5% stamp duty, even when sold the same day.
+  France, Italy and Spain tax only shares still held at the end of the day.
+- Alpaca does not trade UK or EU stocks either, so nothing in this pack can
+  place a European order.
+
+Tested on 4 Dec 2026, live: 350 FTSE stocks (82 with a daily setup, 20
+opening-range breakouts by 9:00 AM London) and 182 EU stocks (48 with a
+setup, 37 breakouts by 10:00 AM CET).
 
 ## Steps
 

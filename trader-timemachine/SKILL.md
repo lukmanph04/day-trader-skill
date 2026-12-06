@@ -12,9 +12,9 @@ description: >-
   "replay this trade", "what are the odds", "simulate this trade", "monte
   carlo", "backtest this setup", "how often does this hit the target", "is
   this a coin flip", or after /trader-exit writes a plan, before
-  /trader-budget. Works on ASX (--market asx) and NSE India (--market nse)
+  /trader-budget. Works on ASX (--market asx), NSE India (--market nse), the UK (--market uk) and the EU (--market eu)
   stocks too.
-argument-hint: "[path to plan.json, or TICKER] [--market us|asx|nse]"
+argument-hint: "[path to plan.json, or TICKER] [--market us|asx|nse|uk|eu]"
 ---
 
 # trader-timemachine
@@ -97,9 +97,9 @@ not in the data (wrong date, not closed yet, a future day), or when the plan
 does not make sense (a stop above a buy's entry, an entry off the 5-minute
 grid). A live in-progress bar is never used.
 
-## ASX and NSE India
+## ASX, NSE India, the UK and the EU
 
-`--market asx` or `--market nse` (or `"market"` in the plan or in
+`--market asx`, `--market nse`, `--market uk` or `--market eu` (or `"market"` in the plan or in
 `trader/config.json`) sets the session, the time zone and the Yahoo ticker.
 Times in `--entry-time`, `--until` and `--now` are then local to that market.
 
@@ -114,6 +114,8 @@ python3 "${CLAUDE_SKILL_DIR}/timemachine.py" run --market nse --symbol AXISBANK 
 | --- | --- | --- |
 | ASX | 10:00 to 16:00 Sydney time, 72 bars | 4:00 PM (2:10 PM on 24 and 31 Dec) |
 | NSE | 9:15 to 15:15 IST, 72 bars | 3:15 PM |
+| UK | 8:00 to 16:30 London time, 102 bars | 4:30 PM (12:30 PM on 24 and 31 Dec) |
+| EU | 9:00 to 17:30 CET, 102 bars; tickers keep their suffix (`SAP.DE`) | 5:30 PM (2:00 PM on 24 and 31 Dec) |
 
 The NSE trades until 3:30 PM, but Yahoo leaves the 3:20 PM bar blank every
 day (and often 3:25), so no Indian session would ever count as full. The pool

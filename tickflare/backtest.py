@@ -41,10 +41,21 @@ def syd_offset(ts):
     return 10 if apr <= ts < oct_ else 11
 
 
+def europe_offset(base):
+    # European summer time: +1 from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of October
+    def off(ts):
+        y = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).year
+        last = lambda m: max(d for d in range(25, 32) if datetime.date(y, m, d).weekday() == 6)  # noqa: E731
+        return base + 1 if _utc(y, 3, last(3), 1) <= ts < _utc(y, 10, last(10), 1) else base
+    return off
+
+
 MARKETS = {  # utc offset fn, open (minutes after local midnight), 5-min bars in the session
     "us": (ny_offset, 570, 78),
     "asx": (syd_offset, 600, 72),
     "nse": (lambda ts: 5.5, 555, 75),
+    "uk": (europe_offset(0), 480, 102),   # London 8:00 to 16:30
+    "eu": (europe_offset(1), 540, 102),   # CET 9:00 to 17:30
 }
 OFFSET, OPEN_MIN, NBARS = MARKETS[MARKET]
 

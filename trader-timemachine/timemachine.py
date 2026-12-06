@@ -103,6 +103,8 @@ NYSE_EARLY_CLOSE = {  # 1:00 p.m. ET, from https://www.nyse.com/markets/hours-ca
 }
 EARLY_MIN = 13 * 60
 ASX_EARLY_CLOSE = {"2026-12-24": "Christmas Eve", "2026-12-31": "New Year's Eve"}  # 2:10 p.m. Sydney
+EUROPE_EARLY_CLOSE = {"2026-12-24": "Christmas Eve", "2026-12-31": "New Year's Eve",  # London 12:30, Euronext 14:00
+                      "2027-12-24": "Christmas Eve", "2027-12-31": "New Year's Eve"}
 
 # --market: us (the default and the original behaviour), asx (Sydney) or nse (India).
 MARKETS = {
@@ -114,6 +116,11 @@ MARKETS = {
     # replay day here ends at 15:15. Indian brokers square off intraday positions around 15:15 to 15:20.
     "nse": {"key": "nse", "city": "Mumbai", "tz": "IST", "offsets": (5.5,), "open": 9 * 60 + 15,
             "close": 15 * 60 + 15, "early": 15 * 60 + 15, "early_close": {}, "suffix": ".NS"},
+    "uk": {"key": "uk", "city": "London", "tz": "UK time", "offsets": (1, 0), "open": 8 * 60,
+           "close": 16 * 60 + 30, "early": 12 * 60 + 30, "early_close": EUROPE_EARLY_CLOSE, "suffix": ".L"},
+    # EU tickers carry their own exchange suffix (SAP.DE, AIR.PA); every exchange here trades 9:00 to 17:30 CET
+    "eu": {"key": "eu", "city": "Frankfurt", "tz": "CET", "offsets": (2, 1), "open": 9 * 60,
+           "close": 17 * 60 + 30, "early": 14 * 60, "early_close": EUROPE_EARLY_CLOSE, "suffix": "", "own_suffix": True},
 }
 MARKET = MARKETS["us"]
 
@@ -123,7 +130,7 @@ class TMError(Exception):
 
 
 def set_market(name):
-    """Point the clock and the session length at one exchange: us, asx or nse."""
+    """Point the clock and the session length at one exchange: us, asx, nse, uk or eu."""
     global MARKET, OPEN_MIN, CLOSE_MIN, SESSION_BARS, EARLY_MIN
     key = (name or "us").lower()
     if key not in MARKETS:
@@ -137,6 +144,8 @@ def set_market(name):
 def yahoo_symbol(sym):
     """Our ticker -> Yahoo's. US: BRK.B -> BRK-B. ASX / NSE: BHP -> BHP.AX, RELIANCE -> RELIANCE.NS."""
     s = sym.upper()
+    if MARKET.get("own_suffix"):
+        return s
     sfx = MARKET["suffix"]
     if sfx:
         return s if s.endswith(sfx) else s + sfx
@@ -161,12 +170,32 @@ def sydney_offset(utc):
     return 10 if std <= naive < dst else 11
 
 
+def _last_sunday(year, month):
+    d = datetime.date(year, month + 1, 1) - datetime.timedelta(days=1) if month < 12 else datetime.date(year, 12, 31)
+    return d - datetime.timedelta(days=(d.weekday() + 1) % 7)
+
+
+def europe_offset(utc, base):
+    """Hours from UTC in Europe: base (0 London, 1 Frankfurt) plus 1 in summer time, from 01:00 UTC
+    on the last Sunday of March to 01:00 UTC on the last Sunday of October."""
+    y = utc.year
+    start = datetime.datetime.combine(_last_sunday(y, 3), datetime.time(1, 0))
+    end = datetime.datetime.combine(_last_sunday(y, 10), datetime.time(1, 0))
+    naive = utc.replace(tzinfo=None)
+    return base + 1 if start <= naive < end else base
+
+
 def eastern_offset(utc):
     """Hours from UTC for the market's city. New York (the default): -4 in daylight time,
     -5 otherwise; DST runs from 2:00 a.m. on the second Sunday of March to 2:00 a.m. on the
-    first Sunday of November (US rule since 2007). Sydney: sydney_offset. India: +5:30."""
+    first Sunday of November (US rule since 2007). Sydney: sydney_offset. India: +5:30.
+    London and Frankfurt: europe_offset."""
     if MARKET["key"] == "nse":
         return 5.5
+    if MARKET["key"] == "uk":
+        return europe_offset(utc, 0)
+    if MARKET["key"] == "eu":
+        return europe_offset(utc, 1)
     if MARKET["key"] == "asx":
         return sydney_offset(utc)
     y = utc.year
@@ -988,7 +1017,8 @@ def main(argv=None):
 
     def common(p):
         p.add_argument("--market", choices=sorted(MARKETS),
-                       help="us (default), asx (Sydney, 10:00 to 16:00) or nse (India, 9:15 to 15:15, see "
+                       help="us (default), asx (Sydney, 10:00 to 16:00), uk (London, 8:00 to 16:30), eu (CET, 9:00 to "
+                            "17:30, tickers like SAP.DE) or nse (India, 9:15 to 15:15, see "
                             "the docs); else the "
                             "plan's \"market\", else \"market\" in trader/config.json")
         p.add_argument("--plan", default="trader/plan.json", help="the plan from trader-exit")
@@ -1006,7 +1036,7 @@ def main(argv=None):
         p.add_argument("--seed", type=int, default=19)
         p.add_argument("--window", type=int, default=2, help="draw from the same time of day +- this many bars")
         p.add_argument("--until", help="end each replay at this time (default the close: us 16:00, asx 16:00, "
-                                       "nse 15:15)")
+                                       "nse 15:15, uk 16:30, eu 17:30)")
         p.add_argument("--offline", metavar="FILE", help="a saved Yahoo chart JSON (.json or .json.gz), no network")
         p.add_argument("--now", help='pretend it is this time ("2026-10-19 10:15" in the market\'s city, '
                                      'or ISO with Z)')

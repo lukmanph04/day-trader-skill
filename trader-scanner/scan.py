@@ -145,6 +145,37 @@ NSE_URL = "https://archives.nseindia.com/content/equities/EQUITY_L.csv"
 ASX_FILE = "asx-companies.csv"
 NSE_FILE = "EQUITY_L.csv"
 
+# London Stock Exchange 2026 and 2027 (England and Wales bank holidays). Christmas Eve and
+# New Year's Eve close at 12:30.
+LSE_HOLIDAYS = {
+    "2026-01-01": "New Year's Day", "2026-04-03": "Good Friday", "2026-04-06": "Easter Monday",
+    "2026-05-04": "Early May bank holiday", "2026-05-25": "Spring bank holiday",
+    "2026-08-31": "Summer bank holiday", "2026-12-25": "Christmas Day", "2026-12-28": "Boxing Day (substitute)",
+    "2027-01-01": "New Year's Day", "2027-03-26": "Good Friday", "2027-03-29": "Easter Monday",
+    "2027-05-03": "Early May bank holiday", "2027-05-31": "Spring bank holiday",
+    "2027-08-30": "Summer bank holiday", "2027-12-27": "Christmas Day (substitute)",
+    "2027-12-28": "Boxing Day (substitute)",
+}
+LSE_EARLY_CLOSE = {"2026-12-24": "Christmas Eve", "2026-12-31": "New Year's Eve",
+                   "2027-12-24": "Christmas Eve", "2027-12-31": "New Year's Eve"}
+# EU: the days Xetra, Euronext, Borsa Italiana and BME are all shut. Xetra is also shut on
+# 24 and 31 December, when Euronext closes early; one country's own holiday is not listed.
+EU_HOLIDAYS = {
+    "2026-01-01": "New Year's Day", "2026-04-03": "Good Friday", "2026-04-06": "Easter Monday",
+    "2026-05-01": "Labour Day", "2026-12-25": "Christmas Day",
+    "2027-01-01": "New Year's Day", "2027-03-26": "Good Friday", "2027-03-29": "Easter Monday",
+}
+EU_EARLY_CLOSE = {"2026-12-24": "Christmas Eve", "2026-12-31": "New Year's Eve",
+                  "2027-12-24": "Christmas Eve", "2027-12-31": "New Year's Eve"}
+# UK and EU lists: index members from Wikipedia's constituents tables (no exchange offers a
+# free machine-readable list). UK: FTSE 100 + FTSE 250. EU: DAX, CAC 40, AEX, FTSE MIB,
+# IBEX 35 and Euro Stoxx 50, kept with their own Yahoo suffix (SAP.DE, AIR.PA, ENEL.MI ...).
+WIKI = "https://en.wikipedia.org/wiki/%s"
+UK_PAGES = ("FTSE_100_Index", "FTSE_250_Index")
+EU_PAGES = ("DAX", "CAC_40", "AEX_index", "FTSE_MIB", "IBEX_35", "EURO_STOXX_50")
+# Euronext, Xetra, Milan, Madrid, Helsinki, Dublin, Lisbon, Brussels, Vienna: all 9:00 to 17:30 CET
+EU_SUFFIXES = (".DE", ".PA", ".AS", ".MI", ".MC", ".HE", ".IR", ".LS", ".BR", ".VI")
+
 # --market: the exchange, its clock and its defaults. "us" is the original behaviour.
 # ASX and NSE holidays: only the list above for the ASX, none built in for the NSE. On a closed
 # weekday Yahoo has no bars for the day, and the orb scan says that no chart was usable.
@@ -164,12 +195,22 @@ MARKETS = {
             "holidays": {}, "early_close": {}, "holiday_name": "NSE holiday",
             "suffix": ".NS", "currency": "Rs ", "min_price": 50.0, "min_volume": 200000, "until": "15:00",
             "universe": "trader/universe-nse.txt", "replay": "10:00"},
+    "uk": {"key": "uk", "name": "UK", "city": "London", "tz": "UK time", "offsets": (1, 0),
+           "open": datetime.time(8, 0), "close": datetime.time(16, 30), "early": datetime.time(12, 30),
+           "holidays": LSE_HOLIDAYS, "early_close": LSE_EARLY_CLOSE, "holiday_name": "LSE holiday",
+           "suffix": ".L", "currency": "GBp ", "min_price": 50.0, "min_volume": 300000, "until": "16:00",
+           "universe": "trader/universe-uk.txt", "replay": "08:45"},
+    "eu": {"key": "eu", "name": "EU", "city": "Frankfurt", "tz": "CET", "offsets": (2, 1),
+           "open": datetime.time(9, 0), "close": datetime.time(17, 30), "early": datetime.time(14, 0),
+           "holidays": EU_HOLIDAYS, "early_close": EU_EARLY_CLOSE, "holiday_name": "EU market holiday",
+           "suffix": "", "own_suffix": True, "currency": "EUR ", "min_price": 1.0, "min_volume": 200000,
+           "until": "17:00", "universe": "trader/universe-eu.txt", "replay": "09:45"},
 }
 MARKET = MARKETS["us"]
 
 
 def set_market(name):
-    """Point the clock, calendar and defaults at one exchange: us, asx or nse."""
+    """Point the clock, calendar and defaults at one exchange: us, asx, nse, uk or eu."""
     global MARKET, OPEN, CLOSE, EARLY, DEFAULT_UNIVERSE
     key = (name or "us").lower()
     if key not in MARKETS:
@@ -212,12 +253,32 @@ def sydney_offset(utc):
     return 10 if std <= naive < dst else 11
 
 
+def _last_sunday(year, month):
+    d = datetime.date(year, month + 1, 1) - datetime.timedelta(days=1) if month < 12 else datetime.date(year, 12, 31)
+    return d - datetime.timedelta(days=(d.weekday() + 1) % 7)
+
+
+def europe_offset(utc, base):
+    """Hours from UTC in Europe: base (0 London, 1 Frankfurt and Paris) plus 1 in summer time,
+    which runs from 01:00 UTC on the last Sunday of March to 01:00 UTC on the last Sunday of October."""
+    y = utc.year
+    start = datetime.datetime.combine(_last_sunday(y, 3), datetime.time(1, 0))
+    end = datetime.datetime.combine(_last_sunday(y, 10), datetime.time(1, 0))
+    naive = utc.replace(tzinfo=None)
+    return base + 1 if start <= naive < end else base
+
+
 def eastern_offset(utc):
     """Hours from UTC for the market's city. New York (the default): -4 in daylight time,
     -5 otherwise; DST runs from 2:00 a.m. on the second Sunday of March to 2:00 a.m. on the
-    first Sunday of November (US rule since 2007). Sydney: see sydney_offset. India: +5:30."""
+    first Sunday of November (US rule since 2007). Sydney: see sydney_offset. India: +5:30.
+    London and Frankfurt: see europe_offset."""
     if MARKET["key"] == "nse":
         return 5.5
+    if MARKET["key"] == "uk":
+        return europe_offset(utc, 0)
+    if MARKET["key"] == "eu":
+        return europe_offset(utc, 1)
     if MARKET["key"] == "asx":
         return sydney_offset(utc)
     y = utc.year
@@ -349,7 +410,10 @@ def yahoo_get(path):
 
 
 def to_yahoo(sym):
-    """Our ticker -> Yahoo's. US: BRK.B -> BRK-B. ASX / NSE: BHP -> BHP.AX, RELIANCE -> RELIANCE.NS."""
+    """Our ticker -> Yahoo's. US: BRK.B -> BRK-B. ASX / NSE / UK: BHP -> BHP.AX, RELIANCE -> RELIANCE.NS,
+    HSBA -> HSBA.L. EU tickers carry their own exchange suffix: SAP.DE stays SAP.DE."""
+    if MARKET.get("own_suffix"):
+        return sym.upper()
     sfx = MARKET["suffix"]
     if sfx:
         s = sym.upper()
@@ -623,6 +687,91 @@ def build_universe_nse(text):
             continue
         counts["keep"] = counts.get("keep", 0) + 1
         kept[r[si].strip().upper()] = " ".join(r[ni].split())
+    return sorted(kept.items()), counts, None
+
+
+class _Tables(object):
+    """Every <table> in an HTML page as rows of cell text (standard library only)."""
+
+    def __init__(self, text):
+        from html.parser import HTMLParser
+        tables, state = [], {"row": None, "cell": None}
+
+        class P(HTMLParser):
+            def handle_starttag(self, tag, attrs):
+                if tag == "table":
+                    tables.append([])
+                elif tag == "tr" and tables:
+                    state["row"] = []
+                    tables[-1].append(state["row"])
+                elif tag in ("td", "th") and state["row"] is not None:
+                    state["cell"] = []
+
+            def handle_endtag(self, tag):
+                if tag in ("td", "th") and state["cell"] is not None:
+                    state["row"].append(" ".join("".join(state["cell"]).split()))
+                    state["cell"] = None
+
+            def handle_data(self, data):
+                if state["cell"] is not None:
+                    state["cell"].append(data)
+
+        P().feed(text)
+        self.tables = tables
+
+
+def index_members(text):
+    """A Wikipedia index page -> [(ticker, name)] from the table with a Ticker column."""
+    for t in _Tables(text).tables:
+        if len(t) < 6 or not t[0]:
+            continue
+        hdr = [re.sub(r"\[.*?\]", "", h).strip().lower() for h in t[0]]
+        if "ticker" not in hdr:
+            continue
+        ti = hdr.index("ticker")
+        ni = next((i for i, h in enumerate(hdr) if h in ("company", "name")), None)
+        out = []
+        for r in t[1:]:
+            if len(r) > ti and r[ti]:
+                out.append((r[ti].split()[0].upper(), r[ni] if ni is not None and len(r) > ni else ""))
+        return out
+    raise ScanError("no table with a Ticker column on the page")
+
+
+def build_universe_uk(texts):
+    """FTSE 100 and FTSE 250 pages -> (kept, counts, None). LSE tickers without Yahoo's .L;
+    a trailing dot (BT.A) becomes Yahoo's dash form (BT-A)."""
+    kept, counts = {}, {"rows": 0}
+    for text in texts:
+        for code, name in index_members(text):
+            counts["rows"] += 1
+            code = code.rstrip(".").replace(".", "-")
+            if not re.match(r"^[A-Z0-9]{1,5}(-[A-Z])?$", code):
+                counts["not a plain code"] = counts.get("not a plain code", 0) + 1
+                continue
+            if code in kept:
+                counts["in two indices"] = counts.get("in two indices", 0) + 1
+                continue
+            kept[code] = name
+    counts["keep"] = len(kept)
+    return sorted(kept.items()), counts, None
+
+
+def build_universe_eu(texts):
+    """DAX, CAC 40, AEX, FTSE MIB, IBEX 35 and Euro Stoxx 50 pages -> (kept, counts, None).
+    Tickers keep their Yahoo exchange suffix; only exchanges that trade 9:00 to 17:30 CET stay."""
+    kept, counts = {}, {"rows": 0}
+    for text in texts:
+        for code, name in index_members(text):
+            counts["rows"] += 1
+            if not code.endswith(EU_SUFFIXES):
+                counts["other exchange"] = counts.get("other exchange", 0) + 1
+                continue
+            if code in kept:
+                counts["in two indices"] = counts.get("in two indices", 0) + 1
+                continue
+            kept[code] = name
+    counts["keep"] = len(kept)
     return sorted(kept.items()), counts, None
 
 
@@ -1041,7 +1190,53 @@ def cmd_universe_intl(a):
     return 0 if kept else 1
 
 
+def cmd_universe_wiki(a):
+    """FTSE 350 (uk) or the main EU indices (eu), from Wikipedia -> trader/universe-uk.txt / universe-eu.txt."""
+    t0 = time.time()
+    uk = MARKET["key"] == "uk"
+    pages = UK_PAGES if uk else EU_PAGES
+    texts = []
+    for page in pages:
+        if a.offline:
+            p = os.path.join(a.offline, page + ".html")
+            if not os.path.exists(p):
+                raise ScanError("no %s.html in %s" % (page, a.offline))
+            with open(p, encoding="utf-8", errors="replace") as fh:
+                texts.append(fh.read())
+            continue
+        try:
+            texts.append(http_get(WIKI % page, timeout=60))
+        except urllib.error.HTTPError as e:
+            raise ScanError("wikipedia.org answered HTTP %d for %s" % (e.code, page))
+        except (urllib.error.URLError, OSError) as e:
+            raise ScanError("could not reach wikipedia.org: %s" % getattr(e, "reason", e))
+    kept, counts, _ = (build_universe_uk if uk else build_universe_eu)(texts)
+    out = a.out or DEFAULT_UNIVERSE
+    if not a.no_write:
+        d = os.path.dirname(out)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        with open(out, "w", encoding="utf-8") as fh:
+            for sym, name in kept:
+                fh.write("%s|%s\n" % (sym, name))
+    dropped = {k: v for k, v in counts.items() if k not in ("keep", "rows")}
+    if a.json:
+        print(json.dumps({"market": MARKET["key"], "count": len(kept), "rows": counts.get("rows", 0),
+                          "dropped": dropped, "out": None if a.no_write else out,
+                          "seconds": round(time.time() - t0, 1)}, indent=2))
+    else:
+        print("%s list from Wikipedia (%s): %s rows." % (MARKET["name"], ", ".join(pages), counts.get("rows", 0)))
+        print("Kept %s %s." % (len(kept), "FTSE 350 stocks" if uk else "EU index members"))
+        if dropped:
+            print("Dropped: " + ", ".join("%s %s" % (v, k) for k, v in sorted(dropped.items(), key=lambda kv: -kv[1])) + ".")
+        if not a.no_write:
+            print("Wrote %s (one SYMBOL|Name a line%s)." % (out, "; Yahoo gets .L added" if uk else ""))
+    return 0 if kept else 1
+
+
 def cmd_universe(a):
+    if MARKET["key"] in ("uk", "eu"):
+        return cmd_universe_wiki(a)
     if MARKET["key"] != "us":
         return cmd_universe_intl(a)
     a.out = a.out or DEFAULT_UNIVERSE
@@ -1258,15 +1453,18 @@ def main(argv=None):
 
     def market_arg(p):
         p.add_argument("--market", choices=sorted(MARKETS),
-                       help="us (default), asx (Sydney, tickers like BHP) or nse (India, tickers like "
-                            "RELIANCE); else \"market\" in trader/config.json")
+                       help="us (default), asx (Sydney, tickers like BHP), nse (India, tickers like "
+                            "RELIANCE), uk (London, tickers like HSBA) or eu (Frankfurt time, tickers "
+                            "with their exchange suffix like SAP.DE); else \"market\" in trader/config.json")
 
     p = sub.add_parser("universe", help="download the market's stock list -> trader/universe.txt "
-                                        "(asx: universe-asx.txt, nse: universe-nse.txt)")
+                                        "(asx: universe-asx.txt, nse: universe-nse.txt, uk: universe-uk.txt, "
+                                        "eu: universe-eu.txt)")
     market_arg(p)
     p.add_argument("--out")
     p.add_argument("--offline", metavar="DIR", help="a folder with nasdaqlisted.txt and otherlisted.txt "
-                                                    "(asx: %s, nse: %s)" % (ASX_FILE, NSE_FILE))
+                                                    "(asx: %s, nse: %s, uk and eu: <page>.html saved "
+                                                    "from Wikipedia)" % (ASX_FILE, NSE_FILE))
     p.add_argument("--no-write", action="store_true")
     p.add_argument("--pause", type=float, default=PAUSE)
     p.add_argument("--json", action="store_true")
@@ -1277,14 +1475,15 @@ def main(argv=None):
         g.add_argument("--symbols", help="comma-separated tickers instead of the universe")
         g.add_argument("--watchlist", metavar="FILE", help="a watchlist.json (hits) or a text file of tickers")
         p.add_argument("--universe", help="symbol list, one SYMBOL|Name a line (default trader/universe.txt; "
-                                          "asx: universe-asx.txt, nse: universe-nse.txt)")
+                                          "asx: universe-asx.txt, nse: universe-nse.txt, uk: universe-uk.txt, "
+                                          "eu: universe-eu.txt)")
         p.add_argument("--limit", type=int, help="scan only the first N symbols")
         p.add_argument("--min-price", type=float,
-                       help="floor in the market's currency (us %s, asx %s, nse %s)" % tuple(
-                           _n(MARKETS[k]["min_price"] if min_price else 0) for k in ("us", "asx", "nse")))
+                       help="floor in the market's currency (us %s, asx %s, nse %s, uk %s pence, eu %s)" % tuple(
+                           _n(MARKETS[k]["min_price"] if min_price else 0) for k in ("us", "asx", "nse", "uk", "eu")))
         p.add_argument("--min-volume", type=int,
-                       help="shares (us %s, asx %s, nse %s)" % tuple(
-                           "{:,}".format(MARKETS[k]["min_volume"] if min_volume else 0) for k in ("us", "asx", "nse")))
+                       help="shares (us %s, asx %s, nse %s, uk %s, eu %s)" % tuple(
+                           "{:,}".format(MARKETS[k]["min_volume"] if min_volume else 0) for k in ("us", "asx", "nse", "uk", "eu")))
         p.set_defaults(price_floor=min_price, volume_floor=min_volume)
         p.add_argument("--offline", metavar="PATH", help="fixture folder or file instead of the network")
         p.add_argument("--now", help='pretend it is this time ("2026-10-19 10:15" in the market\'s city, or ...Z)')
@@ -1304,7 +1503,7 @@ def main(argv=None):
                    help="v8 charts to fetch in stage 2, most traded first (%d; 0 = all)" % MAX_CONFIRM)
     p.add_argument("--at", help="cut the clock at this local market time, HH:MM")
     p.add_argument("--until", help="no new entries after HH:MM (default: config no_entries_after, "
-                                   "else us 15:30, asx 15:30, nse 15:00)")
+                                   "else us 15:30, asx 15:30, nse 15:00, uk 16:00, eu 17:00)")
     p.add_argument("--config", default="trader/config.json")
     a = ap.parse_args(argv)
     if not a.cmd:

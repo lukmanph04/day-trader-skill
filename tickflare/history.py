@@ -18,8 +18,9 @@ import urllib.parse
 import urllib.request
 
 CHART = "https://query1.finance.yahoo.com/v8/finance/chart/%s?range=%dy&interval=1d&events=div,split"
-INDEX = {"US": ("^GSPC", "S&P 500"), "ASX": ("^AXJO", "S&P/ASX 200"), "NSE India": ("^NSEI", "Nifty 50")}
-SUFFIX = {"US": "", "ASX": ".AX", "NSE India": ".NS"}
+INDEX = {"US": ("^GSPC", "S&P 500"), "ASX": ("^AXJO", "S&P/ASX 200"), "NSE India": ("^NSEI", "Nifty 50"),
+         "UK": ("^FTSE", "FTSE 100"), "EU": ("^STOXX50E", "Euro Stoxx 50")}
+SUFFIX = {"US": "", "ASX": ".AX", "NSE India": ".NS", "UK": ".L", "EU": ""}
 HOLD = 20
 
 

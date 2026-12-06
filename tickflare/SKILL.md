@@ -2,13 +2,13 @@
 name: tickflare
 description: >-
   Tickflare, the dashboard. Builds and refreshes one page that shows the whole
-  pack's work across the US, the ASX and NSE India: a "stocks to watch"
+  pack's work across the US, the ASX, NSE India, the UK and the EU: a "stocks to watch"
   shortlist with price lines, every opening-range breakout from the last
   session with the Time Machine's odds and what really happened, the
   60-version backtest tested twice, whether a breakout beat a plain buy, the
   last 48 hours of market news, and 15 years of history for each index and
   watchlist stock. One command (refresh.py) runs the scanner, the Time
-  Machine, the backtest, the headlines and the long view for all three
+  Machine, the backtest, the headlines and the long view for all five
   markets and writes the data files; the page is a Claude artifact built from
   the Data artifact type. It can be refreshed every weekday by a scheduled
   task on the user's computer. Use when the user says "Tickflare", "dashboard",
@@ -16,7 +16,7 @@ description: >-
   "what should I watch tomorrow", "stocks to watch", "shortlist", "did the
   strategy work", "market news", "15 years", "long-term history", or
   "schedule the dashboard".
-argument-hint: "[refresh | publish | schedule] [--markets us,asx,nse]"
+argument-hint: "[refresh | publish | schedule] [--markets us,asx,nse,uk,eu]"
 ---
 
 # Tickflare
@@ -30,23 +30,23 @@ tells anyone to buy.
 `${CLAUDE_SKILL_DIR}` below is this skill's folder (where this SKILL.md lives).
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/refresh.py"                         # all three markets, about 25 minutes
+python3 "${CLAUDE_SKILL_DIR}/refresh.py"                         # all five markets, about 40 minutes
 python3 "${CLAUDE_SKILL_DIR}/refresh.py" --markets nse           # one market
 python3 "${CLAUDE_SKILL_DIR}/refresh.py" --skip-backtest         # keep the last backtest, about 8 minutes
 python3 "${CLAUDE_SKILL_DIR}/refresh.py" --tm-limit 20 --bars 150   # lighter run
 ```
 
 Run it after the markets close. It always replays each market's last
-completed session, so 8:30 AM Sydney (after the US close) covers all three.
+completed session, so 8:30 AM Sydney (after the US close) covers all five.
 
 ## What it reads and writes
 
 | file | what |
 | --- | --- |
-| `trader-scanner/scan.py` | universe, daily setups, and the opening-range scan replayed at one hour after the open (US 10:30, ASX 11:00, NSE 10:15, local time) |
+| `trader-scanner/scan.py` | universe, daily setups, and the opening-range scan replayed at one hour after the open (US 10:30, ASX 11:00, NSE 10:15, UK 9:00, EU 10:00, local time) |
 | `trader-timemachine/timemachine.py` | 10,000 replays (seed 19) of each breakout, up to `--tm-limit` per market |
 | Yahoo chart and spark API | 60 days of 5-minute bars for the `--bars` most traded stocks per market, 3 months of daily closes for the shortlist; free and unofficial |
-| Yahoo headline RSS | the last 48 hours of headlines for each market's index (S&P 500, S&P/ASX 200, Nifty 50) and each watchlist stock, tagged with trader-news's topic rules (`headlines.py`) |
+| Yahoo headline RSS | the last 48 hours of headlines for each market's index (S&P 500, S&P/ASX 200, Nifty 50, FTSE 100, Euro Stoxx 50) and each watchlist stock, tagged with trader-news's topic rules (`headlines.py`) |
 | Yahoo chart API, `range=15y` | 15 years of adjusted daily closes per index and watchlist stock (`history.py`) |
 | `trader/tickflare/*.json` | the seven data files the page reads: `setups`, `markets`, `backtest`, `drift`, `shortlist`, `news`, `history`, each `{rows, meta}` |
 | `trader/tickflare/refresh.json` | when it ran, which markets refreshed and which failed |
@@ -95,7 +95,7 @@ page stay the same.
 **On a schedule:** run it as a scheduled task on the user's own computer
 (Claude desktop app, "Tickflare daily refresh", 8:30 AM Sydney Tuesday to
 Saturday). A cloud scheduled task cannot do it: the cloud environment's
-network blocks nasdaqtrader.com, asx.com.au, nseindia.com and Yahoo unless
+network blocks nasdaqtrader.com, asx.com.au, nseindia.com, wikipedia.org and Yahoo unless
 the user adds them to its allowed hosts. A desktop task runs only while the
 app is open and the computer is awake; a missed run starts at the next launch.
 
@@ -118,7 +118,7 @@ until they share it.
 
 - **The look** is a night trading terminal: a dark glass layout with neon
   edges, Orbitron and JetBrains Mono, and live clocks that say whether the US,
-  ASX and NSE are open by the clock (weekday hours; exchange holidays are not
+  ASX, NSE, London and Frankfurt are open by the clock (weekday hours; exchange holidays are not
   known, so a holiday still shows OPEN). The theme is the second `<style>`
   block in `page/index.html`; restyle there.
 
@@ -131,6 +131,9 @@ until they share it.
   sessions. A version that wins on both, many times over, is the only kind of
   evidence here. One session of breakouts proves nothing.
 - **Breakout vs plain buy** says how much of a win was just the market rising.
+- **Costs** in the backtest, a round trip: US 0.05%, ASX, NSE and EU 0.1%,
+  UK 0.6%. Every UK share purchase pays 0.5% stamp duty even when sold the
+  same day, which is hard for any day-trading rule to beat.
 - **News** is what the publishers wrote, newest first. A headline is a reason
   to look, never a reason to trade.
 - **15 years** shows each index's yearly growth, its worst fall, each

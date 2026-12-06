@@ -14,7 +14,7 @@ import datetime
 repo, wl_path, out_path = sys.argv[1:4]
 market = sys.argv[4] if len(sys.argv) > 4 else "us"
 limit = int(sys.argv[5]) if len(sys.argv) > 5 else 999
-suffix = {"asx": ".AX", "nse": ".NS"}.get(market, "")
+suffix = {"asx": ".AX", "nse": ".NS", "uk": ".L"}.get(market, "")  # eu tickers carry their own suffix
 tm = repo + "/trader-timemachine/timemachine.py"
 wl = json.load(open(wl_path, encoding="utf-8"))
 date = wl["as_of"][:10]
@@ -33,7 +33,7 @@ def after_entry(sym, entry_bar, stop, target):
     off = d["meta"].get("gmtoffset") or 0
     q = d["indicators"]["quote"][0]
     idx = [i for i, ts in enumerate(d["timestamp"])
-           if datetime.datetime.utcfromtimestamp(ts + off).date().isoformat() == date]
+           if datetime.datetime.fromtimestamp(ts + off, datetime.timezone.utc).date().isoformat() == date]
     last = None
     for i in idx[entry_bar + 1:]:
         hi, lo, cl = q["high"][i], q["low"][i], q["close"][i]

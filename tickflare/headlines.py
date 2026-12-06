@@ -3,7 +3,7 @@
 usage: python headlines.py <shortlist.json> <out.json> [hours=48] [per_symbol=4]
 
 Reads the watchlist rows (market, symbol) that shortlist.py wrote, fetches the Yahoo Finance
-headline RSS for each market's index (S&P 500, S&P/ASX 200, Nifty 50) and each watchlist stock,
+headline RSS for each market's index (S&P 500, S&P/ASX 200, Nifty 50, FTSE 100, Euro Stoxx 50) and each watchlist stock,
 keeps stories from the last <hours>, drops repeats and tags each one (earnings, analyst, deal...)
 with trader-news's keyword rules. Writes {rows, meta}; one row per story.
 Headlines are what the publishers wrote: research input, not advice.
@@ -23,8 +23,9 @@ from news import KEYWORDS, NewsError, parse_rss  # noqa: E402  (trader-news, sta
 
 RSS = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=%s&region=%s&lang=en-US"
 INDEX = {"US": ("^GSPC", "S&P 500", "US"), "ASX": ("^AXJO", "S&P/ASX 200", "AU"),
-         "NSE India": ("^NSEI", "Nifty 50", "IN")}
-SUFFIX = {"US": "", "ASX": ".AX", "NSE India": ".NS"}
+         "NSE India": ("^NSEI", "Nifty 50", "IN"),
+         "UK": ("^FTSE", "FTSE 100", "GB"), "EU": ("^STOXX50E", "Euro Stoxx 50", "DE")}
+SUFFIX = {"US": "", "ASX": ".AX", "NSE India": ".NS", "UK": ".L", "EU": ""}
 
 
 def ysym(market, symbol):

@@ -72,7 +72,7 @@ or in the `SEC_USER_AGENT` environment variable.
 | `/trader-alerts` | Price Alerts | Rings when a price, a stop or the opening bell hits. |
 | `/trader-analyst` | Earnings Analyst | Reads earnings reports and sums up what changed. |
 | `/trader-pelosi` | Pelosi Tracker | Reads Congress's stock-trade disclosures the minute they are filed. |
-| `/tickflare` | Tickflare | One page for the US, ASX and NSE India: stocks to watch, the last session's breakouts with their odds, whether the rule held up, the day's news and 15 years of history. |
+| `/tickflare` | Tickflare | One page for the US, ASX, NSE India, UK and EU: stocks to watch, the last session's breakouts with their odds, whether the rule held up, the day's news and 15 years of history. |
 
 ## How to use it
 
@@ -153,25 +153,29 @@ for the 60 days to October 19 2026, the 10:15 AM opening-range scan, Yahoo's
 TSLA headlines that morning, the House Clerk's 2026 index, real PTR text and
 real XBRL facts. They reproduce every number in the example above.
 
-## Australia and India
+## Australia, India, the UK and the EU
 
-The scanner and the Time Machine also work on the ASX and on India's NSE.
-Add `--market asx` or `--market nse`, or put `"market": "asx"` in
+The scanner and the Time Machine also work on the ASX, India's NSE, the UK
+(FTSE 350) and the EU (the DAX, CAC 40, AEX, FTSE MIB, IBEX 35 and Euro Stoxx
+50 members). Add `--market asx`, `nse`, `uk` or `eu`, or put `"market": "asx"` in
 `trader/config.json`:
 
 ```bash
 python3 trader-scanner/scan.py universe --market asx                    # ~1,800 ASX codes, ASX directory
 python3 trader-scanner/scan.py daily --market nse                       # ~2,400 NSE EQ stocks
 python3 trader-scanner/scan.py orb --market asx                         # after 10:20 AM Sydney time
+python3 trader-scanner/scan.py daily --market uk                        # FTSE 350, London time
+python3 trader-scanner/scan.py orb --market eu                          # after 9:20 AM CET
 python3 trader-timemachine/timemachine.py run --market nse --symbol AXISBANK --date 2026-11-30 \
     --entry 1405.40 --stop 1395.00 --target 1415.80 --entry-time "9:35 AM"
 ```
 
-Tickers are the exchange's own (`BHP`, `RELIANCE`); the tools add Yahoo's
-`.AX` or `.NS`. Times are local: Sydney for the ASX (10:00 to 16:00), IST for
-the NSE (9:15 to 15:30). The other skills still assume the US, and Alpaca
-cannot trade either market, so nothing here places an Australian or Indian
-order. Details in `trader-scanner/SKILL.md` and `trader-timemachine/SKILL.md`.
+Tickers are the exchange's own (`BHP`, `RELIANCE`, `HSBA`); the tools add
+Yahoo's `.AX`, `.NS` or `.L`. EU tickers keep their exchange suffix (`SAP.DE`,
+`AIR.PA`). Times are local: Sydney for the ASX (10:00 to 16:00), IST for the
+NSE (9:15 to 15:30), London for the UK (8:00 to 16:30), CET for the EU (9:00
+to 17:30). The other skills still assume the US, and Alpaca cannot trade these
+markets, so nothing here places a non-US order. Details in `trader-scanner/SKILL.md` and `trader-timemachine/SKILL.md`.
 
 ## Tickflare, the dashboard
 
@@ -184,7 +188,7 @@ news, and 15 years of history for each index and watchlist stock. One command
 builds the data:
 
 ```bash
-python3 tickflare/refresh.py                                    # US, ASX, NSE: about 25 minutes
+python3 tickflare/refresh.py                                    # US, ASX, NSE, UK, EU: about 40 minutes
 python3 tickflare/refresh.py --markets nse --skip-backtest      # quicker
 ```
 

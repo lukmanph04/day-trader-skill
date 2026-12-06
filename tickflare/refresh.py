@@ -1,6 +1,6 @@
-"""Refresh Tickflare's data: scan, replay and backtest the US, ASX and NSE India.
+"""Refresh Tickflare's data: scan, replay and backtest the US, ASX, NSE India, UK and EU.
 
-usage: python refresh.py [--markets us,asx,nse] [--out trader/tickflare] [--work trader/tickflare/work]
+usage: python refresh.py [--markets us,asx,nse,uk,eu] [--out trader/tickflare] [--work trader/tickflare/work]
                          [--tm-limit 40] [--bars 300] [--skip-backtest]
 
 For each market, after its last session has closed:
@@ -27,10 +27,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 SCAN = os.path.join(REPO, "trader-scanner", "scan.py")
 # entry window for the opening-range replay: one hour after the open, local time
-ORB_AT = {"us": "10:30", "asx": "11:00", "nse": "10:15"}
-COST = {"us": "0.0005", "asx": "0.001", "nse": "0.001"}
-SUFFIX = {"us": "", "asx": ".AX", "nse": ".NS"}
-UNIVERSE = {"us": "universe.txt", "asx": "universe-asx.txt", "nse": "universe-nse.txt"}
+ORB_AT = {"us": "10:30", "asx": "11:00", "nse": "10:15", "uk": "09:00", "eu": "10:00"}
+# round-trip cost, % of price as a fraction. UK share purchases pay 0.5 % stamp duty (SDRT) even
+# when sold the same day, so the UK figure includes it; France, Italy and Spain tax only shares
+# still held at the end of the day, so a day trade there pays none.
+COST = {"us": "0.0005", "asx": "0.001", "nse": "0.001", "uk": "0.006", "eu": "0.001"}
+SUFFIX = {"us": "", "asx": ".AX", "nse": ".NS", "uk": ".L", "eu": ""}
+UNIVERSE = {"us": "universe.txt", "asx": "universe-asx.txt", "nse": "universe-nse.txt",
+            "uk": "universe-uk.txt", "eu": "universe-eu.txt"}
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
 
 
@@ -75,7 +79,7 @@ def top_liquid(universe_path, mk, n):
                 m = res["response"][0]["meta"]
                 closes = [c for c in res["response"][0]["indicators"]["quote"][0]["close"] if c]
                 px, vol = m.get("regularMarketPrice") or 0, m.get("regularMarketVolume") or 0
-                if len(closes) >= 15 and px >= (5 if mk == "us" else 1):
+                if len(closes) >= 15 and px >= {"us": 5, "uk": 50}.get(mk, 1):  # UK prices are in pence
                     turnover[res["symbol"]] = px * vol
             except (KeyError, IndexError, TypeError):
                 pass
@@ -112,7 +116,7 @@ def market(mk, a, work):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--markets", default="us,asx,nse")
+    p.add_argument("--markets", default="us,asx,nse,uk,eu")
     p.add_argument("--out", default=os.path.join("trader", "tickflare"))
     p.add_argument("--work", default=None, help="scratch folder (default OUT/work)")
     p.add_argument("--tm-limit", type=int, default=40, help="breakouts per market to replay")
