@@ -105,6 +105,21 @@
 .tf summary { cursor: pointer; color: var(--fg); font-weight: 600; }
 .tf dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 14px 0 0; }
 .tf dt { color: var(--fg); font-weight: 600; } .tf dd { margin: 0; }
+/* news */
+.tf-news { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.tf-story { background: var(--panel); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tf-story a { color: var(--fg); text-decoration: none; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.tf-story a:hover, .tf-story a:focus-visible { color: var(--flare2); text-decoration: underline; }
+.tf-story-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.tf-story-meta .tf-tag { padding: 2px 8px; }
+
+/* 15 years */
+.tf-years { display: flex; align-items: flex-end; gap: 3px; height: 92px; padding-top: 4px; }
+.tf-years div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; min-width: 0; }
+.tf-years i { display: block; border-radius: 2px 2px 0 0; }
+.tf-years i.neg { border-radius: 0 0 2px 2px; }
+.tf-years-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); }
+.tf-hcell-neg { color: var(--down); } .tf-hcell-pos { color: var(--up); }
 @media (max-width: 520px) { .tf dl { grid-template-columns: 1fr; } .tf-hero::before { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .tf-card { transition: transform 240ms ease, border-color 240ms ease; } .tf-card:hover { transform: translateY(-3px); border-color: rgba(255,106,31,0.5); } }
 </style>
@@ -150,6 +165,38 @@
       <p class="tf-sub">The strongest charts from the daily scan, scored out of 8. A strong chart is a reason to watch the open, not a reason to buy.</p>
     </div>
     <div class="tf-cards" data-draw="shortlist" data-source="shortlist"></div>
+  </section>
+
+  <section class="tf-sechead" id="news" style="gap:20px">
+    <div class="tf-sechead">
+      <span class="tf-kicker">News · last 48 hours</span>
+      <h2>What the market is reading</h2>
+      <p class="tf-sub">Yahoo Finance headlines for each market and each stock to watch, newest first. Links open the publisher's story.</p>
+    </div>
+    <div class="tf-news" data-draw="news-list" data-source="news"></div>
+  </section>
+
+  <section class="tf-sechead" id="history" style="gap:20px">
+    <div class="tf-sechead">
+      <span class="tf-kicker">The long view · 15 years</span>
+      <h2>15 years of each market, year by year</h2>
+      <p class="tf-sub">Adjusted daily closes. Each bar is one calendar year's return; the latest year is so far.</p>
+    </div>
+    <div class="tf-proof" data-draw="hist-cards" data-source="history"></div>
+    <div class="tf-table-wrap">
+      <table class="tf-table" data-source="history" data-row-key="market,symbol" aria-label="15 years of each stock to watch">
+        <thead><tr>
+          <th data-field="symbol">Stock</th>
+          <th data-field="years" class="r">Years</th>
+          <th data-field="cagr" class="r">A year</th>
+          <th data-field="max_dd" class="r">Worst fall</th>
+          <th data-field="from_high" class="r">From high</th>
+          <th data-field="bo_edge20" class="r">20-day high edge</th>
+        </tr></thead>
+        <tbody data-draw="hist-table"></tbody>
+      </table>
+    </div>
+    <p class="tf-sub">20-day high edge: after each fresh 20-day closing high, the next 20 sessions' average return minus any day's. Near zero or below means the setup added nothing in that stock's history.</p>
   </section>
 
   <section class="tf-sechead" id="session" style="gap:20px">
@@ -271,7 +318,7 @@ dash.calc('drift_test', {
 document.querySelectorAll('.tf-seg button').forEach((btn) => btn.addEventListener('click', () => {
   TF.state.market = btn.dataset.mkt;
   document.querySelectorAll('.tf-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-  ['shortlist', 'setups-table'].forEach((n) => dash.draw(n));
+  ['shortlist', 'setups-table', 'news-list', 'hist-cards', 'hist-table'].forEach((n) => dash.draw(n));
 }));
 document.querySelectorAll('#tf-more').forEach((btn) => btn.addEventListener('click', () => {
   TF.state.showAll = !TF.state.showAll;
@@ -424,6 +471,84 @@ dash.draw('setups-table', (tb) => {
     wrap.append(bar, TF.el('span', 'tf-num', TF.fmt.pct0(r.p_target) + ' / ' + TF.fmt.pct0(r.p_stop))); o.append(wrap);
     const res = tr.insertCell(); res.className = 'r';
     res.append(TF.el('span', 'tf-res r-' + TF.outKey(r.outcome), r.outcome === 'target' ? 'Target' : r.outcome === 'stop' ? 'Stop' : 'Neither'));
+  });
+});
+
+dash.draw('news-list', (el) => {
+  const d = dash.data('news');
+  el.replaceChildren();
+  if (d.status !== 'ok') { el.append(TF.el('div', 'tf-story', d.status === 'error' ? 'The news did not load.' : 'Loading the news…')); return; }
+  const rows = d.data.filter((r) => !TF.state.market || r.market === TF.state.market).slice(0, 18);
+  if (!rows.length) { el.append(TF.el('div', 'tf-story', 'No headlines in the last 48 hours for this market.')); return; }
+  const ago = (iso) => { const h = Math.max(0, (Date.now() - new Date(iso)) / 36e5); return h < 1 ? 'just now' : h < 24 ? Math.round(h) + 'h ago' : Math.round(h / 24) + 'd ago'; };
+  rows.forEach((r) => {
+    const s = TF.el('article', 'tf-story');
+    const a = TF.el('a', null, r.title);
+    if (/^https?:\/\//.test(r.link || '')) { a.href = r.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+    const meta = TF.el('div', 'tf-story-meta');
+    const dot = TF.el('i', 'tf-dot'); dot.style.background = TF.COLOR[r.market];
+    meta.append(dot, TF.el('b', null, r.symbol), TF.el('span', null, ago(r.published)));
+    String(r.tags || '').split(', ').filter(Boolean).forEach((t) => meta.append(TF.el('span', 'tf-tag', t)));
+    s.append(meta, a);
+    el.append(s);
+  });
+});
+
+dash.draw('hist-cards', (el) => {
+  const d = dash.data('history');
+  el.replaceChildren();
+  if (d.status !== 'ok') { el.append(TF.el('div', 'tf-empty', d.status === 'error' ? 'The history did not load.' : 'Loading 15 years…')); return; }
+  const rows = d.data.filter((r) => r.scope === 'market' && (!TF.state.market || r.market === TF.state.market))
+    .sort((a, b) => TF.MKTS.indexOf(a.market) - TF.MKTS.indexOf(b.market));
+  rows.forEach((r) => {
+    const c = TF.el('article', 'tf-pcard');
+    const top = TF.el('div', 'tf-mkt-top');
+    const nm = TF.el('span', 'tf-mkt-name'); const dot = TF.el('i', 'tf-dot'); dot.style.background = TF.COLOR[r.market];
+    nm.append(dot, r.symbol);
+    top.append(nm, TF.el('span', 'tf-statlbl', r.up_years + ' of ' + r.full_years + ' years up'));
+    const st = TF.el('div', 'tf-stat');
+    st.append(TF.el('span', 'tf-big', TF.sgn(r.cagr, 1) + '%'), TF.el('span', 'tf-statlbl', 'a year since ' + String(r.first).slice(0, 4)));
+    const yrs = String(r.yearly || '').split(',').filter(Boolean).map((p) => { const [y, v] = p.split(':'); return { y: +y, v: +v }; });
+    const max = Math.max(1, ...yrs.map((x) => Math.abs(x.v)));
+    const bars = TF.el('div', 'tf-years'); bars.setAttribute('role', 'img');
+    bars.setAttribute('aria-label', r.symbol + ' yearly returns: ' + yrs.map((x) => x.y + ' ' + TF.sgn(x.v, 1) + '%').join(', '));
+    yrs.forEach((x) => {
+      const col = TF.el('div'); col.title = x.y + ': ' + TF.sgn(x.v, 1) + '%';
+      const up = TF.el('div'); const dn = TF.el('div'); up.style.height = '60%'; dn.style.height = '40%'; dn.style.justifyContent = 'flex-start';
+      const bar = TF.el('i', x.v < 0 ? 'neg' : ''); bar.style.background = x.v < 0 ? 'var(--down)' : 'var(--up)';
+      bar.style.height = Math.min(100, Math.abs(x.v) / max * (x.v < 0 ? 150 : 100)) + '%'; // same scale above and below zero
+      (x.v < 0 ? dn : up).append(bar);
+      col.style.justifyContent = 'flex-start'; col.append(up, dn); bars.append(col);
+    });
+    const axis = TF.el('div', 'tf-years-axis');
+    if (yrs.length) axis.append(TF.el('span', null, String(yrs[0].y)), TF.el('span', null, String(yrs[yrs.length - 1].y)));
+    const l1 = TF.el('div', 'tf-pline'); const v1 = TF.el('b', 'tf-down', TF.sgn(r.max_dd, 1) + '%'); l1.append(TF.el('span', null, 'Worst fall from a high'), v1);
+    const l2 = TF.el('div', 'tf-pline'); l2.append(TF.el('span', null, 'Best / worst year'), TF.el('b', null, r.best_year + ' ' + TF.sgn(r.best_ret, 0) + '%  ·  ' + r.worst_year + ' ' + TF.sgn(r.worst_ret, 0) + '%'));
+    const l3 = TF.el('div', 'tf-pline'); const v3 = TF.el('b', r.bo_edge20 > 0 ? 'tf-up' : 'tf-down', TF.sgn(r.bo_edge20, 2) + '%');
+    l3.append(TF.el('span', null, '20-day high edge, ' + r.bo_n + ' times'), v3);
+    c.append(top, st, bars, axis, l1, l2, l3);
+    el.append(c);
+  });
+});
+
+dash.draw('hist-table', (tb) => {
+  const d = dash.data('history');
+  tb.replaceChildren();
+  const msg = (t) => { const td = tb.insertRow().insertCell(); td.colSpan = 6; td.textContent = t; };
+  if (d.status !== 'ok') { msg(d.status === 'error' ? 'The history did not load.' : 'Loading…'); return; }
+  const rows = d.data.filter((r) => r.scope === 'stock' && (!TF.state.market || r.market === TF.state.market))
+    .sort((a, b) => TF.MKTS.indexOf(a.market) - TF.MKTS.indexOf(b.market) || b.bo_edge20 - a.bo_edge20);
+  if (!rows.length) { msg('No history for this market.'); return; }
+  const num = (td, v, d, cls) => { td.className = 'r' + (cls ? ' ' + cls : ''); td.textContent = v == null ? '—' : TF.sgn(v, d) + '%'; };
+  rows.forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = TF.enc(r.market) + ',' + TF.enc(r.symbol);
+    const s = tr.insertCell(); const dot = TF.el('i', 'tf-dot'); dot.style.background = TF.COLOR[r.market]; dot.style.marginRight = '10px';
+    const b = TF.el('b', null, r.symbol); s.append(dot, b);
+    const y = tr.insertCell(); y.className = 'r'; y.textContent = r.years;
+    num(tr.insertCell(), r.cagr, 1, r.cagr < 0 ? 'tf-hcell-neg' : '');
+    num(tr.insertCell(), r.max_dd, 0, 'tf-hcell-neg');
+    num(tr.insertCell(), r.from_high, 1);
+    num(tr.insertCell(), r.bo_edge20, 2, r.bo_edge20 > 0 ? 'tf-hcell-pos' : 'tf-hcell-neg');
   });
 });
 

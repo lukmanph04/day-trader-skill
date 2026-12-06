@@ -23,5 +23,15 @@
     "file": "shortlist.json",
     "title": "Stocks to watch",
     "description": "The top daily-scan setups per market, scored out of 8 from the daily closes, with 60 sessions of closing prices for the price line."
+  },
+  "news": {
+    "file": "news.json",
+    "title": "Market news",
+    "description": "Yahoo Finance headlines from the last 48 hours for each market's index and each stock to watch, newest first, tagged by topic."
+  },
+  "history": {
+    "file": "history.json",
+    "title": "15 years of history",
+    "description": "Up to 15 years of adjusted daily closes per index and watchlist stock: yearly growth, worst fall, distance from the high, each year's return, and how a fresh 20-day closing high did over the next 20 sessions against any day."
   }
 }

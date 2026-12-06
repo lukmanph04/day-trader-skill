@@ -8,8 +8,9 @@ For each market, after its last session has closed:
   2. trader-scanner orb, replayed at one hour after that session's open
   3. trader-timemachine on each breakout (10,000 replays, seed 19), plus what really happened
   4. the 60-version opening-range backtest on the most traded stocks, and the drift check
-Then it writes five JSON files the dashboard page reads, each {rows, meta}:
-  setups.json, markets.json, backtest.json, drift.json, shortlist.json
+Then it writes seven JSON files the dashboard page reads, each {rows, meta}:
+  setups.json, markets.json, backtest.json, drift.json, shortlist.json,
+  news.json (the day's headlines) and history.json (15 years of daily closes)
 A market that fails is reported and left out; the others still build.
 """
 import argparse
@@ -135,6 +136,12 @@ def main():
     py = sys.executable
     run([py, os.path.join(HERE, "build_data.py"), work, out, ",".join(ok)], work)
     run([py, os.path.join(HERE, "shortlist.py"), work, os.path.join(out, "shortlist.json"), ",".join(ok)], work)
+    for step, name in (("headlines.py", "news.json"), ("history.py", "history.json")):
+        try:  # the news and the long view are extras: a failure here keeps the rest
+            run([py, os.path.join(HERE, step), os.path.join(out, "shortlist.json"), os.path.join(out, name)], work)
+        except Exception as exc:  # noqa: BLE001
+            failed[step] = str(exc)[-300:]
+            log("!! %s failed: %s" % (step, failed[step]))
     with open(os.path.join(out, "refresh.json"), "w", encoding="utf-8") as fh:
         json.dump({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "ok": ok, "failed": failed}, fh)
     log("Done: %s refreshed%s. Files in %s" % (", ".join(ok), (", failed: " + ", ".join(failed)) if failed else "", out))

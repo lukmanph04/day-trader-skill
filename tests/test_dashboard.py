@@ -123,7 +123,7 @@ class Page(unittest.TestCase):
         named = set(json.loads(read(DASH, "page", "datasets.json")))
         calcs = set(re.findall(r"dash\.calc\('(\w+)'", page))
         used = set(re.findall(r"dash\.data\('(\w+)'\)", page)) | set(re.findall(r'data-source="(\w+)"', page))
-        self.assertEqual(named, {"setups", "markets", "backtest", "drift", "shortlist"})
+        self.assertEqual(named, {"setups", "markets", "backtest", "drift", "shortlist", "news", "history"})
         self.assertLessEqual(used, named | calcs)
         self.assertTrue(page.startswith('<meta name="dash-one-writer">'))
 
@@ -131,8 +131,29 @@ class Page(unittest.TestCase):
         named = json.loads(read(DASH, "page", "datasets.json"))
         build = read(DASH, "build_data.py")
         for ds in named.values():
-            if ds["file"] != "shortlist.json":
+            if ds["file"] not in ("shortlist.json", "news.json", "history.json"):
                 self.assertIn('"%s"' % ds["file"], build)
+
+
+class History(unittest.TestCase):
+    def test_long_view_stats(self):
+        ns = {}
+        exec(compile(read(DASH, "history.py").split("def main(")[0], "history.py", "exec"), ns)
+        start = datetime.date(2011, 1, 3)
+        # a steady 10 % a year, with one 30 % fall in 2015 that recovers by 2017
+        series, px = [], 100.0
+        for i in range(252 * 8):
+            day = start + datetime.timedelta(days=int(i * 365.25 / 252))
+            px *= 1.10 ** (1 / 252)
+            dip = 0.7 if day.year in (2015, 2016) else 1.0
+            series.append((day, px * dip))
+        s = ns["stats"](series)
+        self.assertAlmostEqual(s["years"], 8.0, delta=0.1)
+        self.assertAlmostEqual(s["max_dd"], -30.0, delta=0.5)
+        self.assertEqual(s["from_high"], 0.0)
+        self.assertEqual(s["worst_year"], 2015)
+        self.assertGreater(s["bo_n"], 0)
+        self.assertIn("2012:", s["yearly"])
 
 
 if __name__ == "__main__":

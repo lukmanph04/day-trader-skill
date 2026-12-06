@@ -5,14 +5,17 @@ description: >-
   pack's work across the US, the ASX and NSE India: a "stocks to watch"
   shortlist with price lines, every opening-range breakout from the last
   session with the Time Machine's odds and what really happened, the
-  60-version backtest tested twice, and whether a breakout beat a plain buy.
-  One command (refresh.py) runs the scanner, the Time Machine and the backtest
-  for all three markets and writes the data files; the page is a Claude
-  artifact built from the Data artifact type. It can be refreshed on a
-  schedule by a cloud scheduled task. Use when the user says "Tickflare", "dashboard",
+  60-version backtest tested twice, whether a breakout beat a plain buy, the
+  last 48 hours of market news, and 15 years of history for each index and
+  watchlist stock. One command (refresh.py) runs the scanner, the Time
+  Machine, the backtest, the headlines and the long view for all three
+  markets and writes the data files; the page is a Claude artifact built from
+  the Data artifact type. It can be refreshed every weekday by a scheduled
+  task on the user's computer. Use when the user says "Tickflare", "dashboard",
   "show me the dashboard", "refresh the dashboard", "update the numbers",
   "what should I watch tomorrow", "stocks to watch", "shortlist", "did the
-  strategy work", or "schedule the dashboard".
+  strategy work", "market news", "15 years", "long-term history", or
+  "schedule the dashboard".
 argument-hint: "[refresh | publish | schedule] [--markets us,asx,nse]"
 ---
 
@@ -43,31 +46,35 @@ completed session, so 8:30 AM Sydney (after the US close) covers all three.
 | `trader-scanner/scan.py` | universe, daily setups, and the opening-range scan replayed at one hour after the open (US 10:30, ASX 11:00, NSE 10:15, local time) |
 | `trader-timemachine/timemachine.py` | 10,000 replays (seed 19) of each breakout, up to `--tm-limit` per market |
 | Yahoo chart and spark API | 60 days of 5-minute bars for the `--bars` most traded stocks per market, 3 months of daily closes for the shortlist; free and unofficial |
-| `trader/tickflare/*.json` | the five data files the page reads: `setups`, `markets`, `backtest`, `drift`, `shortlist`, each `{rows, meta}` with the code that made it in `meta` |
+| Yahoo headline RSS | the last 48 hours of headlines for each market's index (S&P 500, S&P/ASX 200, Nifty 50) and each watchlist stock, tagged with trader-news's topic rules (`headlines.py`) |
+| Yahoo chart API, `range=15y` | 15 years of adjusted daily closes per index and watchlist stock (`history.py`) |
+| `trader/tickflare/*.json` | the seven data files the page reads: `setups`, `markets`, `backtest`, `drift`, `shortlist`, `news`, `history`, each `{rows, meta}` |
 | `trader/tickflare/refresh.json` | when it ran, which markets refreshed and which failed |
 | `trader/tickflare/work/` | scratch: scans, replays and bars; safe to delete |
 
 The helpers each run on their own too: `batch_tm.py` (Time Machine on a scan's
 breakouts), `fetch_bars.py`, `backtest.py` (the 60 versions: 2 stops x 5
 targets x 3 entry deadlines x all stocks or past winners), `drift_check.py`,
-`build_data.py` and `shortlist.py`.
+`build_data.py`, `shortlist.py`, `headlines.py <shortlist.json> <news.json> [hours]`
+and `history.py <shortlist.json> <history.json> [years]`. A failure in the
+headlines or the history is reported in `refresh.json` and the rest still builds.
 
 ## The page
 
 `page/index.html` is the dashboard's page and `page/datasets.json` names its
-five data sources. The page runs inside a Claude artifact made from the
+seven data sources. The page runs inside a Claude artifact made from the
 **Data** artifact type, which draws charts from datasets and shows where every
 number came from.
 
 **Publish it the first time:**
 
 1. Run `refresh.py`.
-2. Create the artifact: the Artifact tool's quickstart with intent "other"
-   names the Data type; publish with its `type_url`, a title
-   ("Tickflare") and `auto_open: "after_first_write"`.
-3. Upload each of the five JSON files to the artifact as an asset
-   (`asset: true`). Each upload returns a `/_blob/<id>` URL.
-4. In one `ArtifactData` batch, write:
+2. Create the artifact from the **Data** artifact type (the artifact tools'
+   `guide` with intent "other" names it), titled "Tickflare".
+3. Upload each of the seven JSON files with `upload_asset`, one file per
+   call, from a folder the session can read (the repo's `trader/tickflare/`).
+   Each upload returns a `/_blob/<id>` URL.
+4. In one `db_write`, write:
    `dash/meta` = `{"title": "Tickflare", "lang": "en"}`;
    one `datasets/<id>` per entry in `page/datasets.json` =
    `{title, description, source: {kind: "file", url: "/_blob/<id>", name: <file>, format: "json"},
@@ -75,14 +82,27 @@ number came from.
    and `files/index.html` = `{"text": <contents of page/index.html>}`.
 5. Read `data/users/me/check` and `runs` to see that the page passed.
 
-**Refresh it:** run `refresh.py`, upload the five files again, then `update`
-each `datasets/<id>` with the new `source.url` and `updated.at` (read each
-document first and pass its `version`). Delete the old asset ids afterwards.
-The page does not change.
+**Refresh it:** run `refresh.py`, upload the seven files again, then merge
+into each `datasets/<id>` the new `source.url` and `updated.at` (`db_get`
+first and pass its `version` as `ifVersion`). Delete the old asset ids
+afterwards with `delete_asset`. The page does not change.
 
-**On a schedule:** a cloud scheduled task (`/schedule`) can do the refresh
-every weekday. The cloud agent starts from this repo on GitHub, so commit and
-push first. Its prompt names the artifact URL and these steps.
+**Change the page:** edit `page/index.html` here first, then apply the same
+edit to the live `files/index.html` (`db_str_replace` for a small change, a
+`db_write` set of `{"text": ...}` for a rewrite). The repo copy and the live
+page stay the same.
+
+**On a schedule:** run it as a scheduled task on the user's own computer
+(Claude desktop app, "Tickflare daily refresh", 8:30 AM Sydney Tuesday to
+Saturday). A cloud scheduled task cannot do it: the cloud environment's
+network blocks nasdaqtrader.com, asx.com.au, nseindia.com and Yahoo unless
+the user adds them to its allowed hosts. A desktop task runs only while the
+app is open and the computer is awake; a missed run starts at the next launch.
+
+**On a phone or as an app:** the artifact is the app. It opens in the Claude
+mobile app and in any browser where the user is signed in to Claude, and it
+can be installed from Claude as a desktop app. It stays private to the owner
+until they share it.
 
 ## Steps
 
@@ -105,6 +125,12 @@ push first. Its prompt names the artifact URL and these steps.
   sessions. A version that wins on both, many times over, is the only kind of
   evidence here. One session of breakouts proves nothing.
 - **Breakout vs plain buy** says how much of a win was just the market rising.
+- **News** is what the publishers wrote, newest first. A headline is a reason
+  to look, never a reason to trade.
+- **15 years** shows each index's yearly growth, its worst fall, each
+  calendar year's return, and the "20-day high edge": after each fresh
+  20-day closing high, the next 20 sessions' average return minus any day's.
+  Near zero or below means the setup added nothing in that history.
 
 ## Rules
 
@@ -112,6 +138,10 @@ push first. Its prompt names the artifact URL and these steps.
   numbers into the page.
 - Never call the shortlist a buy list, never round a failed test up, and never
   hide a market that failed.
+- Never tune the rule until it passes. Trying more versions and keeping the
+  one that won is how a lucky fit is made. A new version is fair only if it
+  is fixed first, then judged on data it never saw, and every version tried
+  is counted on the page.
 - Free Yahoo data is unofficial, delayed and can be wrong. The ASX and NSE
   have no full holiday list here: a closed day shows no breakouts.
 
