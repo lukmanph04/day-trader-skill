@@ -179,7 +179,7 @@ markets, so nothing here places a non-US order. Details in `trader-scanner/SKILL
 
 ## Tickflare, the dashboard
 
-`/tickflare` puts all three markets on one page, a Claude artifact:
+`/tickflare` puts all five markets on one page, a Claude artifact:
 a shortlist of stocks to watch at the next open (with 3-month price lines),
 every opening-range breakout from the last session with the Time Machine's
 odds and what really happened, the 60-version backtest judged on data it
@@ -195,7 +195,8 @@ python3 tickflare/refresh.py --markets nse --skip-backtest      # quicker
 It writes seven JSON files to `trader/tickflare/`. Claude uploads them to the
 artifact (`tickflare/page/` holds the page), and a scheduled task in the
 Claude desktop app refreshes it every weekday morning. The page opens in the
-Claude mobile app too. The shortlist is a list of charts to watch,
+Claude mobile app too. To host it yourself as a private website behind a login
+(free on Oracle Cloud), follow `tickflare/site/SERVER.md`. The shortlist is a list of charts to watch,
 never a list of stocks to buy.
 
 ## Fine print
@@ -256,7 +257,7 @@ trader-broker/      SKILL.md, ticket.py, claude_desktop_config.example.json
 trader-alerts/      SKILL.md, alerts.py, alerts.example.json
 trader-analyst/     SKILL.md, facts.py, metrics.example.json
 trader-pelosi/      SKILL.md, ptr.py
-tickflare/          SKILL.md, refresh.py and its helpers, page/ (the artifact's page)
+tickflare/          SKILL.md, refresh.py and its helpers, page/ (the artifact's page), site/ (self-hosted website)
 tests/              unittest suite + offline fixtures
 ```
 

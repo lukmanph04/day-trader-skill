@@ -10,12 +10,13 @@ description: >-
   watchlist stock. One command (refresh.py) runs the scanner, the Time
   Machine, the backtest, the headlines and the long view for all five
   markets and writes the data files; the page is a Claude artifact built from
-  the Data artifact type. It can be refreshed every weekday by a scheduled
+  the Data artifact type, and can also be self-hosted as a private website
+  (site/, Oracle Cloud Always Free). It can be refreshed every weekday by a scheduled
   task on the user's computer. Use when the user says "Tickflare", "dashboard",
   "show me the dashboard", "refresh the dashboard", "update the numbers",
   "what should I watch tomorrow", "stocks to watch", "shortlist", "did the
   strategy work", "market news", "15 years", "long-term history", or
-  "schedule the dashboard".
+  "schedule the dashboard", "host it", "my own website", "Oracle".
 argument-hint: "[refresh | publish | schedule] [--markets us,asx,nse,uk,eu]"
 ---
 
@@ -103,6 +104,19 @@ app is open and the computer is awake; a missed run starts at the next launch.
 mobile app and in any browser where the user is signed in to Claude, and it
 can be installed from Claude as a desktop app. It stays private to the owner
 until they share it.
+
+**As a private website of your own:** `site/` turns the same page into a
+standalone site. `site/build_site.py <data_dir> <out_dir>` wraps `page/index.html`
+with `dash.js`, a small stand-in for the artifact runtime, and copies the seven
+data files. `site/setup_server.sh <domain>` sets up an Ubuntu server:
+- nginx behind a login; the site answers 401 until the owner sets a password;
+- ports 80 and 443 open, plus 2 GB of swap;
+- a weekday 22:30 UTC refresh cron that runs refresh.py, then build_site.py.
+
+`site/SERVER.md` has every step for Oracle Cloud's Always Free tier ($0): the VM, the public IP, the
+network rules, a free DuckDNS name, the password and Let's Encrypt HTTPS. The
+owner types the password and the certbot email themselves; never script them,
+and never ask for them in chat. The private SSH key never leaves the owner's PC.
 
 ## Steps
 
