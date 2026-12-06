@@ -57,6 +57,22 @@ Cron runs `~/tickflare-refresh.sh` at 22:30 UTC, Monday to Friday (after the US 
 
 The log is in `~/tickflare-refresh.log`.
 
+## Update now (from your PC, PowerShell)
+
+Show a pushed page or code change at once (about 2 seconds):
+
+    ssh -i "$HOME\.ssh\tickflare_oracle" ubuntu@<ip> "git -C day-trader-skill pull -q --ff-only && python3 day-trader-skill/tickflare/site/build_site.py tickflare-data /var/www/tickflare"
+
+Fresh data now instead of the next weekday run (40 to 60 minutes on the Micro; you can close the window):
+
+    ssh -i "$HOME\.ssh\tickflare_oracle" ubuntu@<ip> "nohup ./tickflare-refresh.sh > tickflare-refresh.log 2>&1 &"
+
+Change or reset the site password (you type it; it never shows):
+
+    ssh -i "$HOME\.ssh\tickflare_oracle" -t ubuntu@<ip> "sudo htpasswd /etc/nginx/tickflare.htpasswd tickflare"
+
+Leave out `-c` when the file already exists, or it replaces every user.
+
 ## Change the page
 
 Edit `tickflare/page/index.html` as usual: mirror it to the artifact, then commit and push. The next refresh
