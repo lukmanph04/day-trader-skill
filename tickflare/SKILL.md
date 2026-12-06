@@ -117,6 +117,9 @@ data files. `site/setup_server.sh <domain>` sets up an Ubuntu server:
 network rules, a free DuckDNS name, the password and Let's Encrypt HTTPS. The
 owner types the password and the certbot email themselves; never script them,
 and never ask for them in chat. The private SSH key never leaves the owner's PC.
+Without a domain yet, the owner opens it through an SSH tunnel
+(`ssh -i ~/.ssh/tickflare_oracle -N -L 8080:localhost:80 ubuntu@<ip>`, then
+http://localhost:8080): nginx lets requests from the server itself in without the password.
 
 ## Steps
 

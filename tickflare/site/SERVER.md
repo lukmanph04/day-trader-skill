@@ -39,6 +39,15 @@ certificate. Add a $1 budget alert (Billing > Budgets) so any charge emails you.
 9. **Data**: run `~/tickflare-refresh.sh` once (about 40 minutes), or copy a fresh `trader/tickflare/*.json`
    from your PC to `~/tickflare-data/` and run `python3 ~/day-trader-skill/tickflare/site/build_site.py ~/tickflare-data /var/www/tickflare`.
 
+## Open it without a domain (SSH tunnel)
+
+Before you have a name, a password or HTTPS, open the site through your SSH key. It is encrypted, and only your key gets in:
+
+    ssh -i ~/.ssh/tickflare_oracle -N -L 8080:localhost:80 ubuntu@<ip>
+
+Leave that window open and browse to http://localhost:8080. Requests through the tunnel come from
+the server itself, so nginx lets them in without the site password. Close the window to close it.
+
 ## Daily
 
 Cron runs `~/tickflare-refresh.sh` at 22:30 UTC, Monday to Friday (after the US close). It runs these steps:

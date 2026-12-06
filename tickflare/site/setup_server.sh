@@ -48,6 +48,12 @@ server {
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy no-referrer always;
     add_header X-Frame-Options DENY always;
+    # Through an SSH tunnel (ssh -L 8080:localhost:80 ...) requests come from the server itself
+    # and need no password; everyone else must log in.
+    satisfy any;
+    allow 127.0.0.1;
+    allow ::1;
+    deny all;
     auth_basic "Tickflare";
     auth_basic_user_file /etc/nginx/tickflare.htpasswd;
     location /.well-known/acme-challenge/ { auth_basic off; }
