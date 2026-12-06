@@ -471,8 +471,8 @@ dash.draw('verdict', (el) => {
 
 dash.draw('updated', (el) => {
   const d = dash.data('markets');
-  if (d.status !== 'ok' || !d.data.length) { el.textContent = 'US · ASX · NSE India'; return; }
-  el.textContent = 'Sessions to ' + d3.utcFormat('%A %-d %B %Y')(new Date(d3.max(d.data, (r) => r.session) + 'T00:00:00Z')) + '  ·  US · ASX · NSE India';
+  if (d.status !== 'ok' || !d.data.length) { el.textContent = TF.MKTS.join(' · '); return; }
+  el.textContent = 'Sessions to ' + d3.utcFormat('%A %-d %B %Y')(new Date(d3.max(d.data, (r) => r.session) + 'T00:00:00Z')) + '  ·  ' + TF.MKTS.join(' · ');
 });
 
 dash.draw('rulebadge', (el) => {
