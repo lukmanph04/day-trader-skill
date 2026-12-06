@@ -117,12 +117,17 @@ for f in os.listdir(bars_dir):
     if s:
         data[f[:-5]] = s
 all_days = sorted({d for s in data.values() for d in s})
-# drop half days: keep days most stocks have
+# drop half days: keep days with at least 70 % of a typical day's stocks (the median day). Against
+# the whole list, a market whose smaller stocks often miss a 5-minute bar, like the FTSE 250, would
+# keep no day at all; a half day still falls far below the median.
 cnt = defaultdict(int)
 for s in data.values():
     for d in s:
         cnt[d] += 1
-days = [d for d in all_days if cnt[d] >= 0.8 * len(data)]
+typical = sorted(cnt.values())[len(cnt) // 2]
+days = [d for d in all_days if cnt[d] >= 0.7 * typical]
+if len(days) <= TEST_N:
+    sys.exit("only %d full sessions in %s; need more than %d" % (len(days), bars_dir, TEST_N))
 train_days, test_days = days[:-TEST_N], days[-TEST_N:]
 print("stocks", len(data), "sessions", len(days), "train", train_days[0], "to", train_days[-1],
       "test", test_days[0], "to", test_days[-1], flush=True)

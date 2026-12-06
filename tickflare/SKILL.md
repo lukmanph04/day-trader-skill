@@ -6,7 +6,7 @@ description: >-
   shortlist with price lines, every opening-range breakout from the last
   session with the Time Machine's odds and what really happened, the
   60-version backtest tested twice, whether a breakout beat a plain buy, the
-  last 48 hours of market news, and 15 years of history for each index and
+  last 4 days of market news, and 15 years of history for each index and
   watchlist stock. One command (refresh.py) runs the scanner, the Time
   Machine, the backtest, the headlines and the long view for all five
   markets and writes the data files; the page is a Claude artifact built from
@@ -46,7 +46,7 @@ completed session, so 8:30 AM Sydney (after the US close) covers all five.
 | `trader-scanner/scan.py` | universe, daily setups, and the opening-range scan replayed at one hour after the open (US 10:30, ASX 11:00, NSE 10:15, UK 9:00, EU 10:00, local time) |
 | `trader-timemachine/timemachine.py` | 10,000 replays (seed 19) of each breakout, up to `--tm-limit` per market |
 | Yahoo chart and spark API | 60 days of 5-minute bars for the `--bars` most traded stocks per market, 3 months of daily closes for the shortlist; free and unofficial |
-| Yahoo headline RSS | the last 48 hours of headlines for each market's index (S&P 500, S&P/ASX 200, Nifty 50, FTSE 100, Euro Stoxx 50) and each watchlist stock, tagged with trader-news's topic rules (`headlines.py`) |
+| Yahoo headline RSS | the last 4 days of headlines for each market's index (S&P 500, S&P/ASX 200, Nifty 50, FTSE 100, Euro Stoxx 50) and each watchlist stock, tagged with trader-news's topic rules (`headlines.py`) |
 | Yahoo chart API, `range=15y` | 15 years of adjusted daily closes per index and watchlist stock (`history.py`) |
 | `trader/tickflare/*.json` | the seven data files the page reads: `setups`, `markets`, `backtest`, `drift`, `shortlist`, `news`, `history`, each `{rows, meta}` |
 | `trader/tickflare/refresh.json` | when it ran, which markets refreshed and which failed |

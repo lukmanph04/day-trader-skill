@@ -1,6 +1,6 @@
 """Tickflare's daily news: Yahoo Finance headlines for each market and each stock on the watchlist.
 
-usage: python headlines.py <shortlist.json> <out.json> [hours=48] [per_symbol=4]
+usage: python headlines.py <shortlist.json> <out.json> [hours=96] [per_symbol=4]
 
 Reads the watchlist rows (market, symbol) that shortlist.py wrote, fetches the Yahoo Finance
 headline RSS for each market's index (S&P 500, S&P/ASX 200, Nifty 50, FTSE 100, Euro Stoxx 50) and each watchlist stock,
@@ -40,7 +40,7 @@ def fetch(sym, region):
 
 def main(argv):
     src, out = argv[1], argv[2]
-    hours = float(argv[3]) if len(argv) > 3 else 48
+    hours = float(argv[3]) if len(argv) > 3 else 96  # 4 days: a Monday-morning run still shows Friday's news
     per = int(argv[4]) if len(argv) > 4 else 4
     watch = json.load(open(src, encoding="utf-8"))["rows"]
     now = _dt.datetime.now(_dt.timezone.utc)

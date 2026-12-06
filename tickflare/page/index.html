@@ -249,7 +249,7 @@
 
   <section class="tf-sechead" id="news" style="gap:20px">
     <div class="tf-sechead">
-      <span class="tf-kicker">News · last 48 hours</span>
+      <span class="tf-kicker">News · last 4 days</span>
       <h2>What the market is reading</h2>
       <p class="tf-sub">Yahoo Finance headlines for each market and each stock to watch, newest first. Links open the publisher's story.</p>
     </div>
@@ -605,7 +605,7 @@ dash.draw('news-list', (el) => {
   el.replaceChildren();
   if (d.status !== 'ok') { el.append(TF.el('div', 'tf-story', d.status === 'error' ? 'The news did not load.' : 'Loading the news…')); return; }
   const rows = d.data.filter((r) => !TF.state.market || r.market === TF.state.market).slice(0, 18);
-  if (!rows.length) { el.append(TF.el('div', 'tf-story', 'No headlines in the last 48 hours for this market.')); return; }
+  if (!rows.length) { el.append(TF.el('div', 'tf-story', 'No headlines in the last 4 days for this market.')); return; }
   const ago = (iso) => { const h = Math.max(0, (Date.now() - new Date(iso)) / 36e5); return h < 1 ? 'just now' : h < 24 ? Math.round(h) + 'h ago' : Math.round(h / 24) + 'd ago'; };
   rows.forEach((r) => {
     const s = TF.el('article', 'tf-story');

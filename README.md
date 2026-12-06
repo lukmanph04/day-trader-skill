@@ -183,7 +183,7 @@ markets, so nothing here places a non-US order. Details in `trader-scanner/SKILL
 a shortlist of stocks to watch at the next open (with 3-month price lines),
 every opening-range breakout from the last session with the Time Machine's
 odds and what really happened, the 60-version backtest judged on data it
-never saw, whether a breakout beat simply buying, the last 48 hours of market
+never saw, whether a breakout beat simply buying, the last 4 days of market
 news, and 15 years of history for each index and watchlist stock. One command
 builds the data:
 

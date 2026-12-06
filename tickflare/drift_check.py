@@ -21,7 +21,7 @@ cnt = defaultdict(int)
 for s in data.values():
     for d in s:
         cnt[d] += 1
-days = sorted(d for d in cnt if cnt[d] >= 0.8 * len(data))
+days = sorted(d for d in cnt if cnt[d] >= 0.7 * sorted(cnt.values())[len(cnt) // 2])  # as backtest.py: vs the median day
 periods = {"train": set(days[:-test_n]), "test": set(days[-test_n:])}
 
 

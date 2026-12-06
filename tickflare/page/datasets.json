@@ -27,7 +27,7 @@
   "news": {
     "file": "news.json",
     "title": "Market news",
-    "description": "Yahoo Finance headlines from the last 48 hours for each market's index and each stock to watch, newest first, tagged by topic."
+    "description": "Yahoo Finance headlines from the last 4 days for each market's index and each stock to watch, newest first, tagged by topic."
   },
   "history": {
     "file": "history.json",
