@@ -116,11 +116,12 @@ until they share it.
 
 ## How to read it
 
-- **The look** is a night trading terminal: a dark glass layout with neon
-  edges, Orbitron and JetBrains Mono, and live clocks that say whether the US,
-  ASX, NSE, London and Frankfurt are open by the clock (weekday hours; exchange holidays are not
-  known, so a holiday still shows OPEN). The theme is the second `<style>`
-  block in `page/index.html`; restyle there.
+- **The look** is a private bank's evening research note: an ink ground,
+  ivory type, one gold accent, hairline rules, Cormorant Garamond for names
+  and figures, Inter for text, and market clocks with each market's trading
+  hours that say whether it is open by the clock (weekday hours; exchange
+  holidays are not known, so a holiday still shows OPEN). The theme is the
+  second `<style>` block in `page/index.html`; restyle there.
 
 - **Stocks to watch** ranks the daily scan's momentum setups by a fixed score
   out of 8 (in `shortlist.py`). In a market whose rule failed the test, each
