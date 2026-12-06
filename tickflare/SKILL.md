@@ -1,7 +1,7 @@
 ---
-name: trader-dashboard
+name: tickflare
 description: >-
-  Day Trader Dashboard. Builds and refreshes one page that shows the whole
+  Tickflare, the dashboard. Builds and refreshes one page that shows the whole
   pack's work across the US, the ASX and NSE India: a "stocks to watch"
   shortlist with price lines, every opening-range breakout from the last
   session with the Time Machine's odds and what really happened, the
@@ -9,14 +9,14 @@ description: >-
   One command (refresh.py) runs the scanner, the Time Machine and the backtest
   for all three markets and writes the data files; the page is a Claude
   artifact built from the Data artifact type. It can be refreshed on a
-  schedule by a cloud scheduled task. Use when the user says "dashboard",
+  schedule by a cloud scheduled task. Use when the user says "Tickflare", "dashboard",
   "show me the dashboard", "refresh the dashboard", "update the numbers",
   "what should I watch tomorrow", "stocks to watch", "shortlist", "did the
   strategy work", or "schedule the dashboard".
 argument-hint: "[refresh | publish | schedule] [--markets us,asx,nse]"
 ---
 
-# trader-dashboard
+# Tickflare
 
 The dashboard is the pack on one page. It answers three questions for each
 market, in this order: what is worth watching at the next open, how did the
@@ -43,9 +43,9 @@ completed session, so 8:30 AM Sydney (after the US close) covers all three.
 | `trader-scanner/scan.py` | universe, daily setups, and the opening-range scan replayed at one hour after the open (US 10:30, ASX 11:00, NSE 10:15, local time) |
 | `trader-timemachine/timemachine.py` | 10,000 replays (seed 19) of each breakout, up to `--tm-limit` per market |
 | Yahoo chart and spark API | 60 days of 5-minute bars for the `--bars` most traded stocks per market, 3 months of daily closes for the shortlist; free and unofficial |
-| `trader/dashboard/*.json` | the five data files the page reads: `setups`, `markets`, `backtest`, `drift`, `shortlist`, each `{rows, meta}` with the code that made it in `meta` |
-| `trader/dashboard/refresh.json` | when it ran, which markets refreshed and which failed |
-| `trader/dashboard/work/` | scratch: scans, replays and bars; safe to delete |
+| `trader/tickflare/*.json` | the five data files the page reads: `setups`, `markets`, `backtest`, `drift`, `shortlist`, each `{rows, meta}` with the code that made it in `meta` |
+| `trader/tickflare/refresh.json` | when it ran, which markets refreshed and which failed |
+| `trader/tickflare/work/` | scratch: scans, replays and bars; safe to delete |
 
 The helpers each run on their own too: `batch_tm.py` (Time Machine on a scan's
 breakouts), `fetch_bars.py`, `backtest.py` (the 60 versions: 2 stops x 5
@@ -64,11 +64,11 @@ number came from.
 1. Run `refresh.py`.
 2. Create the artifact: the Artifact tool's quickstart with intent "other"
    names the Data type; publish with its `type_url`, a title
-   ("Day Trader Dashboard") and `auto_open: "after_first_write"`.
+   ("Tickflare") and `auto_open: "after_first_write"`.
 3. Upload each of the five JSON files to the artifact as an asset
    (`asset: true`). Each upload returns a `/_blob/<id>` URL.
 4. In one `ArtifactData` batch, write:
-   `dash/meta` = `{"title": "Day Trader Dashboard", "lang": "en"}`;
+   `dash/meta` = `{"title": "Tickflare", "lang": "en"}`;
    one `datasets/<id>` per entry in `page/datasets.json` =
    `{title, description, source: {kind: "file", url: "/_blob/<id>", name: <file>, format: "json"},
    updated: {at: <ISO time>, by: "Claude"}, fixed: true}`;
@@ -88,7 +88,7 @@ push first. Its prompt names the artifact URL and these steps.
 
 1. Ask which markets, unless the user said. Run `refresh.py` in the
    background: it takes minutes and prints each step.
-2. Read `trader/dashboard/refresh.json`. Say which markets failed and why.
+2. Read `trader/tickflare/refresh.json`. Say which markets failed and why.
 3. Publish or refresh the artifact as above, then give the user the link.
 4. Tell the user, in plain words: the shortlist's top names per market, how
    many breakouts hit the target, and whether each market's rule held up.

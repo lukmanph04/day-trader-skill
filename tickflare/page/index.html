@@ -1,0 +1,436 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+#dash-root { --dash-gutter: 0; }
+/* Tickflare: a dark trading-desk sheet with one hot accent (the flare). Single committed look. */
+.tf {
+  --bg: #0a0c11; --panel: #11141b; --panel2: #161a23; --line: #232937; --fg: #eef1f6; --muted: #8b94a7; --faint: #5c6578;
+  --flare: #ff6a1f; --flare2: #ffb547; --up: #2fd38a; --down: #ff5468; --flat: #4a5266;
+  --us: #6aa8ff; --asx: #f5c542; --nse: #ff6a1f;
+  color-scheme: dark; background: var(--bg); color: var(--fg); font-family: var(--font-anthropic-sans);
+  display: flex; flex-direction: column; gap: 56px; padding: clamp(18px, 4vw, 44px); padding-bottom: 56px; min-height: 100%;
+}
+.tf * { box-sizing: border-box; }
+.tf p { margin: 0; line-height: 1.55; }
+.tf h2 { margin: 0; font-size: clamp(24px, 3.2vw, 34px); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+.tf-kicker { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--flare2); font-weight: 600; }
+.tf-sub { color: var(--muted); font-size: 14px; max-width: 62ch; }
+.tf-sechead { display: flex; flex-direction: column; gap: 8px; }
+.tf-num { font-variant-numeric: tabular-nums; }
+.tf-up { color: var(--up); } .tf-down { color: var(--down); }
+
+/* hero */
+.tf-hero { display: flex; flex-direction: column; gap: 22px; position: relative; }
+.tf-hero::before { content: ""; position: absolute; inset: -60px -40px auto auto; width: 420px; height: 420px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,106,31,0.22), rgba(255,106,31,0) 70%); }
+.tf-brand { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tf-mark { width: 40px; height: 40px; flex: none; }
+.tf-word { font-size: clamp(40px, 7vw, 76px); font-weight: 700; letter-spacing: -0.045em; line-height: 0.95; margin: 0;
+  background: linear-gradient(100deg, var(--fg) 0%, var(--fg) 45%, var(--flare2) 75%, var(--flare) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tf-date { color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+.tf-verdict { font-size: clamp(18px, 2.4vw, 24px); line-height: 1.4; max-width: 38ch; font-weight: 500; letter-spacing: -0.01em; }
+.tf-verdict b { color: var(--flare2); font-weight: 700; }
+.tf-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); align-self: flex-start; }
+.tf-seg button { all: unset; cursor: pointer; padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+.tf-seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.tf-seg button:focus-visible, .tf-more:focus-visible { outline: 2px solid var(--flare); outline-offset: 2px; }
+.tf-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.d-us { background: var(--us); } .d-asx { background: var(--asx); } .d-nse { background: var(--nse); }
+
+.tf-markets { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.tf-mkt { background: var(--panel); padding: 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tf-mkt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tf-mkt-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.tf-badge { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.tf-badge.good { color: #04140c; background: var(--up); } .tf-badge.bad { color: var(--down); background: rgba(255,84,104,0.12); }
+.tf-stat { display: flex; align-items: baseline; gap: 10px; }
+.tf-big { font-family: var(--font-anthropic-serif); font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; font-weight: 400; }
+.tf-statlbl { color: var(--muted); font-size: 13px; }
+.tf-strip { display: flex; flex-wrap: wrap; gap: 3px; min-height: 12px; }
+.tf-strip i { width: 11px; height: 11px; border-radius: 3px; display: block; }
+.s-target { background: var(--up); } .s-stop { background: var(--down); } .s-open { background: var(--flat); }
+.tf-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); }
+.tf-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tf-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+/* watchlist */
+.tf-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.tf-card { position: relative; background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; overflow: hidden; }
+.tf-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.tf-id { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tf-sym { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; display: inline-flex; align-items: center; gap: 8px; }
+.tf-name { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tf-rank { font-family: var(--font-anthropic-serif); font-size: 15px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.tf-price { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.tf-px { font-family: var(--font-anthropic-serif); font-size: 32px; font-variant-numeric: tabular-nums; line-height: 1; }
+.tf-chg { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 999px; }
+.tf-chg.up { color: var(--up); background: rgba(47,211,138,0.12); } .tf-chg.down { color: var(--down); background: rgba(255,84,104,0.12); }
+.tf-spark { display: block; width: 100%; height: 96px; }
+.tf-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tf-tag { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); }
+.tf-meter { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.tf-meter-bar { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+.tf-meter-bar i { height: 6px; border-radius: 2px; background: var(--line); display: block; }
+.tf-meter-bar i.on { background: linear-gradient(90deg, var(--flare), var(--flare2)); }
+.tf-facts { display: flex; gap: 18px; font-size: 12px; color: var(--muted); }
+.tf-facts b { color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+.tf-note { font-size: 12px; line-height: 1.45; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; }
+.tf-note.warn { color: #ffb0a0; }
+.tf-empty { padding: 28px; border: 1px dashed var(--line); border-radius: 16px; color: var(--muted); }
+
+/* last session */
+.tf-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); }
+.tf-table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tf-table th, .tf-table td { padding: 13px 16px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.tf-table th { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+.tf-table tbody tr:last-child td { border-bottom: 0; }
+.tf-table td.r, .tf-table th.r { text-align: right; }
+.tf-odds { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+.tf-odds-bar { flex: 1; display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--line); min-width: 100px; }
+.tf-odds-bar span { display: block; height: 100%; }
+.tf-res { display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.r-target { color: #04140c; background: var(--up); } .r-stop { color: #fff; background: var(--down); } .r-open { color: var(--fg); background: var(--flat); }
+.tf-more { all: unset; cursor: pointer; font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); color: var(--fg); align-self: flex-start; }
+
+/* does it work */
+.tf-proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.tf-pcard { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tf-waffle { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+.tf-waffle i { aspect-ratio: 1; border-radius: 3px; background: var(--line); display: block; max-width: 100%; }
+.tf-waffle i.on { background: var(--up); box-shadow: 0 0 10px rgba(47,211,138,0.35); }
+.tf-pline { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
+.tf-pline b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.tf-foot { color: var(--faint); font-size: 12px; line-height: 1.6; max-width: 80ch; }
+.tf details { border-top: 1px solid var(--line); padding-top: 18px; color: var(--muted); font-size: 13px; }
+.tf summary { cursor: pointer; color: var(--fg); font-weight: 600; }
+.tf dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 14px 0 0; }
+.tf dt { color: var(--fg); font-weight: 600; } .tf dd { margin: 0; }
+@media (max-width: 520px) { .tf dl { grid-template-columns: 1fr; } .tf-hero::before { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .tf-card { transition: transform 240ms ease, border-color 240ms ease; } .tf-card:hover { transform: translateY(-3px); border-color: rgba(255,106,31,0.5); } }
+</style>
+
+<div class="tf">
+  <header class="tf-hero" id="top">
+    <div class="tf-brand">
+      <svg class="tf-mark" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="tfg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6a1f"/><stop offset="1" stop-color="#ffb547"/></linearGradient></defs><rect x="1" y="1" width="38" height="38" rx="11" fill="#161a23" stroke="#232937"/><path d="M8 27 L15 20 L20 24 L31 11" fill="none" stroke="url(#tfg)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31" cy="11" r="3.6" fill="#ffb547"/></svg>
+      <h1 class="tf-word">Tickflare</h1>
+    </div>
+    <span class="tf-date" data-draw="updated">—</span>
+    <p class="tf-verdict" data-read lang="en">Only India's breakout rule has held up: <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=NSE%20India" class="dash-skeleton">—</b> of 60 versions won twice, against <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=US" class="dash-skeleton">—</b> in the US and <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=ASX" class="dash-skeleton">—</b> on the ASX.</p>
+    <div class="tf-seg" role="group" aria-label="Market">
+      <button type="button" data-mkt="" aria-pressed="true">All</button>
+      <button type="button" data-mkt="US" aria-pressed="false"><i class="tf-dot d-us"></i>US</button>
+      <button type="button" data-mkt="ASX" aria-pressed="false"><i class="tf-dot d-asx"></i>ASX</button>
+      <button type="button" data-mkt="NSE India" aria-pressed="false"><i class="tf-dot d-nse"></i>NSE India</button>
+    </div>
+    <div class="tf-markets" id="markets">
+      <article class="tf-mkt" id="mkt-us">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-us"></i>US</span><span class="tf-badge" data-draw="rulebadge" data-source="bt_summary" data-where="market=US">—</span></div>
+        <div class="tf-stat"><span class="tf-big" data-draw="val" data-fmt="int" data-source="markets" data-field="breakouts" data-where="market=US">—</span><span class="tf-statlbl">first-hour breakouts</span></div>
+        <div class="tf-strip" data-draw="strip" data-source="setups" data-where="market=US" aria-label="US breakout results"></div>
+      </article>
+      <article class="tf-mkt" id="mkt-asx">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-asx"></i>ASX</span><span class="tf-badge" data-draw="rulebadge" data-source="bt_summary" data-where="market=ASX">—</span></div>
+        <div class="tf-stat"><span class="tf-big" data-draw="val" data-fmt="int" data-source="markets" data-field="breakouts" data-where="market=ASX">—</span><span class="tf-statlbl">first-hour breakouts</span></div>
+        <div class="tf-strip" data-draw="strip" data-source="setups" data-where="market=ASX" aria-label="ASX breakout results"></div>
+      </article>
+      <article class="tf-mkt" id="mkt-nse">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-nse"></i>NSE India</span><span class="tf-badge" data-draw="rulebadge" data-source="bt_summary" data-where="market=NSE%20India">—</span></div>
+        <div class="tf-stat"><span class="tf-big" data-draw="val" data-fmt="int" data-source="markets" data-field="breakouts" data-where="market=NSE%20India">—</span><span class="tf-statlbl">first-hour breakouts</span></div>
+        <div class="tf-strip" data-draw="strip" data-source="setups" data-where="market=NSE%20India" aria-label="NSE India breakout results"></div>
+      </article>
+    </div>
+    <div class="tf-legend"><span><i class="s-target"></i>Hit target</span><span><i class="s-open"></i>Neither</span><span><i class="s-stop"></i>Hit stop</span><span>One square per replayed breakout</span></div>
+  </header>
+
+  <section class="tf-sechead" id="watch" style="gap:20px">
+    <div class="tf-sechead">
+      <span class="tf-kicker">Watchlist · next session</span>
+      <h2>Stocks to watch</h2>
+      <p class="tf-sub">The strongest charts from the daily scan, scored out of 8. A strong chart is a reason to watch the open, not a reason to buy.</p>
+    </div>
+    <div class="tf-cards" data-draw="shortlist" data-source="shortlist"></div>
+  </section>
+
+  <section class="tf-sechead" id="session" style="gap:20px">
+    <div class="tf-sechead">
+      <span class="tf-kicker">Last session · replayed</span>
+      <h2>How the breakouts played out</h2>
+      <p class="tf-sub">Entry on the first 5-minute close above the 15-minute opening range, stop at its middle, target 1R. Odds: the Time Machine's 10,000 replays (seed 19).</p>
+    </div>
+    <div class="tf-table-wrap">
+      <table class="tf-table" data-source="setups" data-row-key="market,symbol" aria-label="Breakouts in the last session">
+        <thead><tr>
+          <th data-field="symbol">Stock</th>
+          <th data-field="at">Entry</th>
+          <th data-field="p_target">Odds: target / stop</th>
+          <th data-field="outcome" class="r">Result</th>
+        </tr></thead>
+        <tbody data-draw="setups-table"></tbody>
+      </table>
+    </div>
+    <button type="button" class="tf-more" id="tf-more" aria-expanded="false"><span data-more="closed">Show every breakout</span><span data-more="open" hidden>Show the top 8</span></button>
+  </section>
+
+  <section class="tf-sechead" id="proof" style="gap:20px">
+    <div class="tf-sechead">
+      <span class="tf-kicker">Does it work?</span>
+      <h2>60 versions of the rule, tested twice</h2>
+      <p class="tf-sub">Each square is one version of the breakout rule. Green means it made money after costs on the older data and again on the newest 20 sessions, which it never saw.</p>
+    </div>
+    <div class="tf-proof">
+      <article class="tf-pcard" id="proof-us">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-us"></i>US</span><span class="tf-statlbl"><b class="tf-num" data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=US">—</b> of 60 held up</span></div>
+        <div class="tf-waffle" data-draw="waffle" data-source="bt_summary" data-where="market=US" role="img" aria-label="US: versions that held up out of 60"></div>
+        <div class="tf-pline"><span>Best version, newest month</span><b data-draw="val" data-fmt="r" data-source="bt_summary" data-field="pick_test" data-where="market=US">—</b></div>
+        <div class="tf-pline"><span>Breakout vs plain buy</span><b data-draw="val" data-fmt="spct" data-source="drift_test" data-field="edge_pct" data-where="market=US">—</b></div>
+      </article>
+      <article class="tf-pcard" id="proof-asx">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-asx"></i>ASX</span><span class="tf-statlbl"><b class="tf-num" data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=ASX">—</b> of 60 held up</span></div>
+        <div class="tf-waffle" data-draw="waffle" data-source="bt_summary" data-where="market=ASX" role="img" aria-label="ASX: versions that held up out of 60"></div>
+        <div class="tf-pline"><span>Best version, newest month</span><b data-draw="val" data-fmt="r" data-source="bt_summary" data-field="pick_test" data-where="market=ASX">—</b></div>
+        <div class="tf-pline"><span>Breakout vs plain buy</span><b data-draw="val" data-fmt="spct" data-source="drift_test" data-field="edge_pct" data-where="market=ASX">—</b></div>
+      </article>
+      <article class="tf-pcard" id="proof-nse">
+        <div class="tf-mkt-top"><span class="tf-mkt-name"><i class="tf-dot d-nse"></i>NSE India</span><span class="tf-statlbl"><b class="tf-num" data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=NSE%20India">—</b> of 60 held up</span></div>
+        <div class="tf-waffle" data-draw="waffle" data-source="bt_summary" data-where="market=NSE%20India" role="img" aria-label="NSE India: versions that held up out of 60"></div>
+        <div class="tf-pline"><span>Best version, newest month</span><b data-draw="val" data-fmt="r" data-source="bt_summary" data-field="pick_test" data-where="market=NSE%20India">—</b></div>
+        <div class="tf-pline"><span>Breakout vs plain buy</span><b data-draw="val" data-fmt="spct" data-source="drift_test" data-field="edge_pct" data-where="market=NSE%20India">—</b></div>
+      </article>
+    </div>
+    <p class="tf-sub" data-draw="pick-desc">—</p>
+  </section>
+
+  <details id="notes">
+    <summary>How to read Tickflare</summary>
+    <dl>
+      <dt>R</dt><dd>Profit or loss in units of the risk: +1R is the target, -1R is the stop.</dd>
+      <dt>Opening range</dt><dd>The high and low of the first 15 minutes. A breakout is the first 5-minute close above the high, here within the first hour.</dd>
+      <dt>Odds</dt><dd>Share of 10,000 replays, built from the stock's last 60 days, that hit the target or the stop first.</dd>
+      <dt>Tested twice</dt><dd>About 60 days of 5-minute bars, split in two. A version must make money on the older part and on the newest 20 sessions.</dd>
+      <dt>Breakout vs plain buy</dt><dd>The breakout's average return a trade minus buying every stock at the end of the opening range: how much was the rule, not the market rising.</dd>
+      <dt>Score</dt><dd>+2 a 20-day closing high, +2 a bull flag, +1 back above the 20-day average, +1 above the 50-day, +1 the 20-day above the 50-day, +1 RSI 55 to 68; -1 up over 12% in 5 days, -1 RSI over 72.</dd>
+      <dt>Costs</dt><dd>0.05% a round trip in the US, 0.1% on the ASX and NSE.</dd>
+    </dl>
+  </details>
+  <p class="tf-foot">Tickflare is research built from free, delayed Yahoo Finance data. It is not financial advice and never places a trade. Paper trade first.</p>
+</div>
+
+<script>
+window.TF = (function () {
+  const MKTS = ['US', 'ASX', 'NSE India'];
+  const COLOR = { 'US': 'var(--us)', 'ASX': 'var(--asx)', 'NSE India': 'var(--nse)' };
+  const state = { market: '', showAll: false };
+  const sgn = (v, d) => { const r = +(+v).toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(d); };
+  const fmt = { int: (v) => d3.format(',')(v), pct0: (v) => d3.format('.0%')(v), r: (v) => sgn(v, 2) + 'R', spct: (v) => sgn(v, 2) + '%' };
+  const where = (el) => {
+    const out = {};
+    (el.dataset.where || '').split('&').forEach((p) => { const i = p.indexOf('='); if (i > 0) out[decodeURIComponent(p.slice(0, i))] = decodeURIComponent(p.slice(i + 1)); });
+    return out;
+  };
+  const match = (row, w) => Object.keys(w).every((k) => String(row[k]) === w[k]);
+  const rule = (entry, stop, target) => {
+    const m = /^open\+(\d+)h$/.exec(entry || '');
+    const e = m ? 'enter within ' + m[1] + (m[1] === '1' ? ' hour' : ' hours') + ' of the open' : /^close/.test(entry || '') ? 'enter until 30 minutes before the close' : 'enter by ' + entry;
+    const s = stop === 'mid' ? 'stop at the range middle' : stop === 'low' ? 'stop at the range low' : 'stop ' + stop;
+    const t = target === 'close' ? 'hold to the close' : 'target ' + target + 'R';
+    return e + ', ' + s + ', ' + t;
+  };
+  const held = (r) => !!r && r.versions > 0 && r.both_pos >= 10 && r.pick_test > 0;
+  const outKey = (o) => (o === 'target' ? 'target' : o === 'stop' ? 'stop' : 'open');
+  const enc = (s) => encodeURIComponent(s);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  return { MKTS, COLOR, state, sgn, fmt, where, match, rule, held, outKey, enc, el };
+})();
+
+dash.calc('bt_summary', {
+  inputs: ['backtest'],
+  title: 'Backtest summary',
+  description: 'Per market: versions positive on the older data, the newest month, and both; plus the best older-data version that trades every stock and its newest-month result.',
+  fn: (backtest) => ['US', 'ASX', 'NSE India'].map((market) => {
+    const rows = backtest.filter((r) => r.market === market);
+    const pick = rows.filter((r) => r.filter !== 'past_winners').reduce((a, r) => (!a || r.train_avgR > a.train_avgR ? r : a), null);
+    return {
+      market, versions: rows.length,
+      train_pos: rows.filter((r) => r.train_avgR > 0).length,
+      test_pos: rows.filter((r) => r.test_avgR > 0).length,
+      both_pos: rows.filter((r) => r.train_avgR > 0 && r.test_avgR > 0).length,
+      pick_entry_by: pick && pick.entry_by, pick_stop: pick && pick.stop, pick_target: pick && pick.target,
+      pick_train: pick && pick.train_avgR, pick_test: pick && pick.test_avgR, pick_test_se: pick && pick.test_se, pick_test_n: pick && pick.test_n,
+    };
+  }),
+});
+
+dash.calc('drift_test', {
+  inputs: ['drift'],
+  title: 'Breakout vs plain buy, newest month',
+  description: 'Breakout average return minus plain-buy average return a trade, newest 20 sessions, per market.',
+  fn: (drift) => drift.filter((r) => r.period === 'test').map((r) => ({ market: r.market, edge_pct: r.edge_pct, breakout_pct: r.breakout_pct, buy_hold_pct: r.buy_hold_pct })),
+});
+
+document.querySelectorAll('.tf-seg button').forEach((btn) => btn.addEventListener('click', () => {
+  TF.state.market = btn.dataset.mkt;
+  document.querySelectorAll('.tf-seg button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  ['shortlist', 'setups-table'].forEach((n) => dash.draw(n));
+}));
+document.querySelectorAll('#tf-more').forEach((btn) => btn.addEventListener('click', () => {
+  TF.state.showAll = !TF.state.showAll;
+  btn.setAttribute('aria-expanded', String(TF.state.showAll));
+  btn.querySelectorAll('[data-more]').forEach((s) => { s.hidden = (s.dataset.more === 'open') !== TF.state.showAll; });
+  dash.draw('setups-table');
+}));
+
+function tfPending(el, d) {
+  if (d.status === 'loading') return true;
+  el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Did not load' : '—'; return true; }
+  return false;
+}
+
+dash.draw('val', (el) => {
+  const d = dash.data(el.dataset.source);
+  if (tfPending(el, d)) return;
+  const row = (d.data || []).find((r) => TF.match(r, TF.where(el)));
+  const x = row ? row[el.dataset.field] : null;
+  el.textContent = x == null ? '—' : (TF.fmt[el.dataset.fmt] ? TF.fmt[el.dataset.fmt](x) : String(x));
+  if (el.dataset.fmt === 'r' || el.dataset.fmt === 'spct') { el.classList.toggle('tf-up', x > 0); el.classList.toggle('tf-down', x < 0); }
+});
+
+dash.draw('updated', (el) => {
+  const d = dash.data('markets');
+  if (d.status !== 'ok' || !d.data.length) { el.textContent = 'US · ASX · NSE India'; return; }
+  el.textContent = 'Sessions to ' + d3.utcFormat('%A %-d %B %Y')(new Date(d3.max(d.data, (r) => r.session) + 'T00:00:00Z')) + '  ·  US · ASX · NSE India';
+});
+
+dash.draw('rulebadge', (el) => {
+  const d = dash.data('bt_summary');
+  const row = d.status === 'ok' ? d.data.find((r) => TF.match(r, TF.where(el))) : null;
+  el.classList.remove('good', 'bad');
+  if (!row || !row.versions) { el.textContent = '—'; return; }
+  const ok = TF.held(row);
+  el.textContent = ok ? 'Rule held up' : 'Rule failed';
+  el.classList.add(ok ? 'good' : 'bad');
+});
+
+dash.draw('strip', (el) => {
+  const d = dash.data('setups');
+  el.replaceChildren();
+  if (d.status !== 'ok') return;
+  const w = TF.where(el);
+  const order = { target: 0, open: 1, stop: 2 };
+  d.data.filter((r) => TF.match(r, w)).map((r) => TF.outKey(r.outcome)).sort((a, b) => order[a] - order[b])
+    .forEach((k) => el.append(TF.el('i', 's-' + k)));
+});
+
+dash.draw('waffle', (el) => {
+  const d = dash.data('bt_summary');
+  el.replaceChildren();
+  const row = d.status === 'ok' ? d.data.find((r) => TF.match(r, TF.where(el))) : null;
+  const n = row ? row.versions : 60;
+  for (let i = 0; i < (n || 60); i++) el.append(TF.el('i', row && i < row.both_pos ? 'on' : ''));
+});
+
+dash.draw('shortlist', (el) => {
+  const d = dash.data('shortlist');
+  const bt = dash.data('bt_summary');
+  el.replaceChildren();
+  if (d.status !== 'ok') {
+    el.append(TF.el('div', 'tf-empty', d.status === 'error' ? 'The watchlist did not load.' : 'Loading the watchlist…'));
+    return;
+  }
+  const ok = {};
+  (bt.status === 'ok' ? bt.data : []).forEach((r) => { ok[r.market] = TF.held(r); });
+  const rows = d.data.filter((r) => !TF.state.market || r.market === TF.state.market)
+    .slice().sort((a, b) => TF.MKTS.indexOf(a.market) - TF.MKTS.indexOf(b.market) || a.rank - b.rank);
+  if (!rows.length) { el.append(TF.el('div', 'tf-empty', 'No stock in this market met the watchlist rules.')); return; }
+  rows.forEach((r) => {
+    const w = 'market=' + TF.enc(r.market) + '&symbol=' + TF.enc(r.symbol);
+    const mark = (n, field) => { Object.assign(n.dataset, { source: 'shortlist', field, where: w }); return n; };
+    const card = TF.el('article', 'tf-card');
+
+    const top = TF.el('div', 'tf-card-top');
+    const id = TF.el('div', 'tf-id');
+    const sym = TF.el('span', 'tf-sym');
+    const dot = TF.el('i', 'tf-dot'); dot.style.background = TF.COLOR[r.market];
+    sym.append(dot, r.symbol);
+    id.append(sym, TF.el('span', 'tf-name', (r.name || r.symbol) + ' · ' + r.market));
+    top.append(id, TF.el('span', 'tf-rank', '#' + r.rank));
+    card.append(top);
+
+    const pr = TF.el('div', 'tf-price');
+    pr.append(mark(TF.el('span', 'tf-px', (r.currency || '') + d3.format(',.2f')(r.price)), 'price'),
+      mark(TF.el('span', 'tf-chg ' + (r.ret_20d >= 0 ? 'up' : 'down'), TF.sgn(r.ret_20d, 1) + '% · 20d'), 'ret_20d'));
+    card.append(pr);
+
+    const pts = String(r.spark || '').split(',').map(Number).filter((v) => isFinite(v) && v > 0);
+    if (pts.length > 2) {
+      const W = 300, H = 96;
+      const x = d3.scaleLinear().domain([0, pts.length - 1]).range([0, W]);
+      const y = d3.scaleLinear().domain(d3.extent(pts)).range([H - 6, 6]);
+      const up = r.ret_20d >= 0;
+      const c = up ? '#2fd38a' : '#ff5468';
+      const svg = d3.create('svg').attr('class', 'tf-spark').attr('viewBox', [0, 0, W, H]).attr('preserveAspectRatio', 'none')
+        .attr('role', 'img').attr('aria-label', r.symbol + ', closing prices over the last ' + pts.length + ' sessions');
+      const gid = 'tfg' + r.symbol.replace(/\W/g, '') + r.rank;
+      const g = svg.append('defs').append('linearGradient').attr('id', gid).attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', 1);
+      g.append('stop').attr('offset', '0%').attr('stop-color', c).attr('stop-opacity', 0.35);
+      g.append('stop').attr('offset', '100%').attr('stop-color', c).attr('stop-opacity', 0);
+      svg.append('path').attr('d', d3.area().x((v, i) => x(i)).y0(H).y1((v) => y(v)).curve(d3.curveLinear)(pts)).attr('fill', 'url(#' + gid + ')');
+      svg.append('path').attr('d', d3.line().x((v, i) => x(i)).y((v) => y(v))(pts)).attr('fill', 'none').attr('stroke', c).attr('stroke-width', 2).attr('vector-effect', 'non-scaling-stroke');
+      card.append(svg.node());
+    }
+
+    const tags = TF.el('div', 'tf-tags');
+    String(r.setups || '').split(' + ').filter(Boolean).forEach((s) => tags.append(TF.el('span', 'tf-tag', s)));
+    card.append(tags);
+
+    const meter = TF.el('div', 'tf-meter');
+    const bar = TF.el('div', 'tf-meter-bar');
+    for (let i = 0; i < 8; i++) bar.append(TF.el('i', i < r.score ? 'on' : ''));
+    const sc = mark(TF.el('b', 'tf-num', r.score + '/8'), 'score'); sc.style.color = 'var(--fg)';
+    meter.append(TF.el('span', null, 'Score'), bar, sc);
+    card.append(meter);
+
+    const facts = TF.el('div', 'tf-facts');
+    const f1 = TF.el('span', null, 'RSI '); f1.append(mark(TF.el('b', null, d3.format('.0f')(r.rsi)), 'rsi'));
+    const f2 = TF.el('span', null, '5 days '); f2.append(mark(TF.el('b', r.ret_5d >= 0 ? 'tf-up' : 'tf-down', TF.sgn(r.ret_5d, 1) + '%'), 'ret_5d'));
+    facts.append(f1, f2);
+    card.append(facts);
+
+    const good = ok[r.market];
+    card.append(TF.el('p', 'tf-note' + (good ? '' : ' warn'), good
+      ? 'Plan: let the first 15 minutes set a range. Buy only on a 5-minute close above it, stop at its middle, out by the close.'
+      : 'The breakout rule failed testing in this market. Watch or paper trade only.'));
+    el.append(card);
+  });
+});
+
+dash.draw('setups-table', (tb) => {
+  const d = dash.data('setups');
+  tb.replaceChildren();
+  const msg = (t) => { const td = tb.insertRow().insertCell(); td.colSpan = 4; td.textContent = t; };
+  if (d.status !== 'ok') { msg(d.status === 'error' ? 'The breakouts did not load.' : 'Loading…'); return; }
+  let rows = d.data.filter((r) => !TF.state.market || r.market === TF.state.market).slice().sort((a, b) => b.p_target - a.p_target);
+  if (!TF.state.showAll) rows = rows.slice(0, 8);
+  if (!rows.length) { msg('No breakouts in this market in the last session.'); return; }
+  rows.forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = TF.enc(r.market) + ',' + TF.enc(r.symbol);
+    const s = tr.insertCell(); const dot = TF.el('i', 'tf-dot'); dot.style.background = TF.COLOR[r.market]; dot.style.marginRight = '10px';
+    const b = TF.el('b', null, r.symbol); b.style.fontWeight = '700';
+    s.append(dot, b);
+    tr.insertCell().textContent = r.at;
+    const o = tr.insertCell(); const wrap = TF.el('div', 'tf-odds'); const bar = TF.el('div', 'tf-odds-bar');
+    [[r.p_target, 'var(--up)'], [r.p_neither, 'var(--flat)'], [r.p_stop, 'var(--down)']].forEach(([v, c]) => { const sp = TF.el('span'); sp.style.width = (v * 100) + '%'; sp.style.background = c; bar.append(sp); });
+    wrap.append(bar, TF.el('span', 'tf-num', TF.fmt.pct0(r.p_target) + ' / ' + TF.fmt.pct0(r.p_stop))); o.append(wrap);
+    const res = tr.insertCell(); res.className = 'r';
+    res.append(TF.el('span', 'tf-res r-' + TF.outKey(r.outcome), r.outcome === 'target' ? 'Target' : r.outcome === 'stop' ? 'Stop' : 'Neither'));
+  });
+});
+
+dash.draw('pick-desc', (el) => {
+  const d = dash.data('bt_summary');
+  if (tfPending(el, d)) return;
+  el.textContent = 'Best version per market, picked on the older data only: ' + d.data.filter((r) => r.versions)
+    .map((r) => r.market + ', ' + TF.rule(r.pick_entry_by, r.pick_stop, r.pick_target) + ' (±' + (r.pick_test_se || 0).toFixed(2) + 'R over ' + d3.format(',')(r.pick_test_n) + ' trades)').join('; ') + '.';
+});
+</script>

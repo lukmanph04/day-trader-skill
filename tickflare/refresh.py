@@ -1,6 +1,6 @@
-"""Refresh the Day Trader Dashboard's data: scan, replay and backtest the US, ASX and NSE India.
+"""Refresh Tickflare's data: scan, replay and backtest the US, ASX and NSE India.
 
-usage: python refresh.py [--markets us,asx,nse] [--out trader/dashboard] [--work trader/dashboard/work]
+usage: python refresh.py [--markets us,asx,nse] [--out trader/tickflare] [--work trader/tickflare/work]
                          [--tm-limit 40] [--bars 300] [--skip-backtest]
 
 For each market, after its last session has closed:
@@ -112,7 +112,7 @@ def market(mk, a, work):
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--markets", default="us,asx,nse")
-    p.add_argument("--out", default=os.path.join("trader", "dashboard"))
+    p.add_argument("--out", default=os.path.join("trader", "tickflare"))
     p.add_argument("--work", default=None, help="scratch folder (default OUT/work)")
     p.add_argument("--tm-limit", type=int, default=40, help="breakouts per market to replay")
     p.add_argument("--bars", type=int, default=300, help="stocks per market in the backtest")

@@ -72,7 +72,7 @@ or in the `SEC_USER_AGENT` environment variable.
 | `/trader-alerts` | Price Alerts | Rings when a price, a stop or the opening bell hits. |
 | `/trader-analyst` | Earnings Analyst | Reads earnings reports and sums up what changed. |
 | `/trader-pelosi` | Pelosi Tracker | Reads Congress's stock-trade disclosures the minute they are filed. |
-| `/trader-dashboard` | Dashboard | One page for the US, ASX and NSE India: stocks to watch, the last session's breakouts with their odds, and whether the rule held up. |
+| `/tickflare` | Tickflare | One page for the US, ASX and NSE India: stocks to watch, the last session's breakouts with their odds, and whether the rule held up. |
 
 ## How to use it
 
@@ -173,9 +173,9 @@ the NSE (9:15 to 15:30). The other skills still assume the US, and Alpaca
 cannot trade either market, so nothing here places an Australian or Indian
 order. Details in `trader-scanner/SKILL.md` and `trader-timemachine/SKILL.md`.
 
-## The dashboard
+## Tickflare, the dashboard
 
-`/trader-dashboard` puts all three markets on one page, a Claude artifact:
+`/tickflare` puts all three markets on one page, a Claude artifact:
 a shortlist of stocks to watch at the next open (with 3-month price lines),
 every opening-range breakout from the last session with the Time Machine's
 odds and what really happened, the 60-version backtest judged on data it
@@ -183,12 +183,12 @@ never saw, and whether a breakout beat simply buying. One command builds the
 data:
 
 ```bash
-python3 trader-dashboard/refresh.py                                    # US, ASX, NSE: about 25 minutes
-python3 trader-dashboard/refresh.py --markets nse --skip-backtest      # quicker
+python3 tickflare/refresh.py                                    # US, ASX, NSE: about 25 minutes
+python3 tickflare/refresh.py --markets nse --skip-backtest      # quicker
 ```
 
-It writes five JSON files to `trader/dashboard/`. Claude uploads them to the
-artifact (`trader-dashboard/page/` holds the page), and a cloud scheduled task
+It writes five JSON files to `trader/tickflare/`. Claude uploads them to the
+artifact (`tickflare/page/` holds the page), and a cloud scheduled task
 can refresh it every weekday. The shortlist is a list of charts to watch,
 never a list of stocks to buy.
 
@@ -250,7 +250,7 @@ trader-broker/      SKILL.md, ticket.py, claude_desktop_config.example.json
 trader-alerts/      SKILL.md, alerts.py, alerts.example.json
 trader-analyst/     SKILL.md, facts.py, metrics.example.json
 trader-pelosi/      SKILL.md, ptr.py
-trader-dashboard/   SKILL.md, refresh.py and its helpers, page/ (the artifact's page)
+tickflare/          SKILL.md, refresh.py and its helpers, page/ (the artifact's page)
 tests/              unittest suite + offline fixtures
 ```
 

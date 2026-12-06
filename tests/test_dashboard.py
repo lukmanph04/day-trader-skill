@@ -1,4 +1,4 @@
-"""trader-dashboard: the backtest's clock and sessions, the data builder, and the page's sources. Offline."""
+"""tickflare: the backtest's clock and sessions, the data builder, and the page's sources. Offline."""
 import datetime
 import gzip
 import json
@@ -12,7 +12,7 @@ import unittest
 
 from _load import ROOT
 
-DASH = os.path.join(ROOT, "trader-dashboard")
+DASH = os.path.join(ROOT, "tickflare")
 FIX = os.path.join(ROOT, "tests", "fixtures", "trader-markets")
 
 
