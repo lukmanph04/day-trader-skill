@@ -184,6 +184,7 @@
 .tf-clock { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
   display: flex; flex-direction: column; gap: 2px; font-family: var(--mono); }
 .tf-clock-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+.tf-clock-hours { color: var(--faint); margin-left: 8px; letter-spacing: 0.02em; }
 .tf-clock-time { font-size: 22px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
 .tf-clock-state { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; padding: 2px 8px; border-radius: 999px; }
 .tf-clock-state.open { color: #04140c; background: var(--up); box-shadow: 0 0 12px rgba(47, 211, 138, 0.7); }
@@ -453,7 +454,8 @@ dash.draw('clocks', (el) => {
     const live = !['Sat', 'Sun'].includes(p.weekday) && mins >= open && mins < close;
     const c = TF.el('div', 'tf-clock');
     const top = TF.el('div', 'tf-clock-top'); const nm = TF.el('span'); const dot = TF.el('i', 'tf-dot'); dot.style.background = TF.COLOR[mk]; dot.style.marginRight = '6px';
-    nm.append(dot, mk);
+    const hm = (m) => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+    nm.append(dot, mk, TF.el('span', 'tf-clock-hours', hm(open) + '-' + hm(close)));
     top.append(nm, TF.el('span', 'tf-clock-state ' + (live ? 'open' : 'shut'), live ? 'OPEN' : 'CLOSED'));
     c.append(top, TF.el('span', 'tf-clock-time', p.weekday + ' ' + p.hour + ':' + p.minute));
     el.append(c);
