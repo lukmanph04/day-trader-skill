@@ -64,6 +64,10 @@ EOF
 sudo ln -sf /etc/nginx/sites-available/tickflare /etc/nginx/sites-enabled/tickflare
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t -q && sudo systemctl reload nginx
+# Rewriting the config drops certbot's HTTPS lines; put them back if a certificate exists.
+if sudo test -d "/etc/letsencrypt/live/$DOMAIN"; then
+  sudo certbot install --nginx --cert-name "$DOMAIN" --redirect -n >/dev/null 2>&1 && sudo systemctl reload nginx
+fi
 
 cat > "$HOME/tickflare-refresh.sh" <<EOF
 #!/bin/sh
