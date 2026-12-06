@@ -67,7 +67,7 @@ python3 "$SRC/tickflare/refresh.py" --out "$HOME/tickflare-data" && \\
   python3 "$SRC/tickflare/site/build_site.py" "$HOME/tickflare-data" "$WEB"
 EOF
 chmod +x "$HOME/tickflare-refresh.sh"
-( crontab -l 2>/dev/null | grep -v tickflare-refresh; echo "30 22 * * 1-5 $HOME/tickflare-refresh.sh > $HOME/tickflare-refresh.log 2>&1" ) | crontab -
+( crontab -l 2>/dev/null | grep -v tickflare-refresh || true; echo "30 22 * * 1-5 $HOME/tickflare-refresh.sh > $HOME/tickflare-refresh.log 2>&1" ) | crontab -
 
 [ -f "$WEB/index.html" ] || echo "No site built yet: run ~/tickflare-refresh.sh (about 40 minutes), or copy data in and run build_site.py."
 echo "Done. Next: set a password (sudo htpasswd /etc/nginx/tickflare.htpasswd <name>) and HTTPS (sudo certbot --nginx -d $DOMAIN)."
