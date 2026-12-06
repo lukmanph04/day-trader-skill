@@ -123,6 +123,79 @@
 @media (max-width: 520px) { .tf dl { grid-template-columns: 1fr; } .tf-hero::before { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .tf-card { transition: transform 240ms ease, border-color 240ms ease; } .tf-card:hover { transform: translateY(-3px); border-color: rgba(255,106,31,0.5); } }
 </style>
+<style>
+/* Tickflare, futuristic layer: a night trading terminal. Deep space ground, a glowing perspective grid,
+   glass panels with neon edges, mono figures, live market clocks. Flare orange leads, cyan supports. */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+.tf {
+  --bg: #04060c; --panel: rgba(16, 22, 38, 0.55); --panel2: rgba(22, 30, 52, 0.6); --line: rgba(120, 160, 255, 0.14);
+  --fg: #eaf2ff; --muted: #8a9bbd; --faint: #56668a; --cyan: #3ef0ff; --glow: 0 0 24px rgba(62, 240, 255, 0.18);
+  --mono: 'JetBrains Mono', ui-monospace, monospace; --disp: 'Orbitron', 'Space Grotesk', sans-serif;
+  font-family: 'Space Grotesk', var(--font-anthropic-sans), sans-serif; position: relative; isolation: isolate; overflow: hidden;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(255, 106, 31, 0.16), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(62, 240, 255, 0.10), transparent 60%),
+    radial-gradient(800px 600px at 50% 110%, rgba(140, 80, 255, 0.10), transparent 60%), var(--bg);
+}
+.tf::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(rgba(62, 240, 255, 0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(62, 240, 255, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px; -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,0.5) 40%, transparent 85%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,0.5) 40%, transparent 85%); }
+.tf::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--cyan), var(--flare), transparent); opacity: 0.55; }
+.tf-hero::before { background: radial-gradient(closest-side, rgba(255,106,31,0.28), rgba(62,240,255,0.06) 60%, transparent 75%); }
+.tf-word { font-family: var(--disp); font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase;
+  background: linear-gradient(95deg, #fff 0%, #cfefff 35%, var(--cyan) 55%, var(--flare2) 78%, var(--flare) 100%); -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 18px rgba(62, 240, 255, 0.25)); }
+.tf-mark { filter: drop-shadow(0 0 10px rgba(255, 106, 31, 0.6)); }
+.tf-date, .tf-kicker, .tf-statlbl, .tf-legend, .tf-table th, .tf-tag, .tf-badge, .tf-seg button, .tf-more, .tf-years-axis, .tf-rank { font-family: var(--mono); }
+.tf-kicker { color: var(--cyan); letter-spacing: 0.22em; text-shadow: 0 0 12px rgba(62, 240, 255, 0.5); }
+.tf-kicker::before { content: "\25B8  "; color: var(--flare); }
+.tf h2 { font-family: var(--disp); font-weight: 600; letter-spacing: 0.01em; font-size: clamp(22px, 2.8vw, 30px); }
+.tf-verdict { font-weight: 500; }
+.tf-verdict b { font-family: var(--mono); color: var(--cyan); text-shadow: 0 0 14px rgba(62, 240, 255, 0.6); }
+.tf-big, .tf-px, .tf-num, .tf-table, .tf-facts b, .tf-pline b, .tf-chg { font-family: var(--mono); }
+.tf-big { font-weight: 600; letter-spacing: -0.02em; text-shadow: 0 0 22px rgba(234, 242, 255, 0.25); }
+.tf-px { font-weight: 600; }
+/* glass panels with neon edges */
+.tf-markets, .tf-table-wrap, .tf-news { background: var(--line); border-color: var(--line); box-shadow: var(--glow); }
+.tf-mkt, .tf-story, .tf-table-wrap { background: var(--panel); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.tf-card, .tf-pcard { background: linear-gradient(160deg, var(--panel2), var(--panel)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 10px 40px rgba(0,0,0,0.35); }
+.tf-card::before, .tf-pcard::before, .tf-mkt::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(62, 240, 255, 0.7), transparent); }
+.tf-pcard, .tf-mkt { position: relative; }
+.tf-seg { background: rgba(10, 14, 26, 0.7); border-color: var(--line); box-shadow: var(--glow); }
+.tf-seg button[aria-pressed="true"] { background: linear-gradient(90deg, var(--cyan), #8af7ff); color: #021018; box-shadow: 0 0 18px rgba(62, 240, 255, 0.55); }
+.tf-badge.good { box-shadow: 0 0 16px rgba(47, 211, 138, 0.6); }
+.tf-badge.bad { border: 1px solid rgba(255, 84, 104, 0.45); box-shadow: 0 0 14px rgba(255, 84, 104, 0.25); }
+.tf-dot { box-shadow: 0 0 10px currentColor, 0 0 6px rgba(255,255,255,0.3); }
+.d-us { color: var(--us); } .d-asx { color: var(--asx); } .d-nse { color: var(--nse); }
+.tf-strip i.s-target, .tf-waffle i.on { box-shadow: 0 0 8px rgba(47, 211, 138, 0.7); }
+.tf-strip i.s-stop { box-shadow: 0 0 8px rgba(255, 84, 104, 0.55); }
+.tf-meter-bar i.on { box-shadow: 0 0 8px rgba(255, 106, 31, 0.7); }
+.tf-spark { filter: drop-shadow(0 0 6px rgba(62, 240, 255, 0.25)); }
+.tf-odds-bar { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04); }
+.tf-res.r-target { box-shadow: 0 0 12px rgba(47, 211, 138, 0.55); } .tf-res.r-stop { box-shadow: 0 0 12px rgba(255, 84, 104, 0.45); }
+.tf-table tbody tr:hover td { background: rgba(62, 240, 255, 0.05); }
+.tf-more { border-color: rgba(62, 240, 255, 0.4); color: var(--cyan); box-shadow: var(--glow); }
+.tf-years i { box-shadow: 0 0 6px currentColor; }
+/* live market clocks */
+.tf-clocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-width: 720px; }
+.tf-clock { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; background: var(--panel); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  display: flex; flex-direction: column; gap: 2px; font-family: var(--mono); }
+.tf-clock-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+.tf-clock-time { font-size: 22px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
+.tf-clock-state { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; padding: 2px 8px; border-radius: 999px; }
+.tf-clock-state.open { color: #04140c; background: var(--up); box-shadow: 0 0 12px rgba(47, 211, 138, 0.7); }
+.tf-clock-state.shut { color: var(--muted); border: 1px solid var(--line); }
+@media (prefers-reduced-motion: no-preference) {
+  .tf::after { animation: tf-scan 6s linear infinite; }
+  @keyframes tf-scan { from { transform: translateY(0); opacity: 0.6; } 80% { opacity: 0.35; } to { transform: translateY(100vh); opacity: 0; } }
+  .tf-clock-state.open { animation: tf-pulse 2s ease-in-out infinite; }
+  @keyframes tf-pulse { 50% { box-shadow: 0 0 4px rgba(47, 211, 138, 0.3); } }
+  .tf-card:hover, .tf-pcard:hover { border-color: rgba(62, 240, 255, 0.55); box-shadow: 0 0 30px rgba(62, 240, 255, 0.18), inset 0 1px 0 rgba(255,255,255,0.08); }
+}
+</style>
 
 <div class="tf">
   <header class="tf-hero" id="top">
@@ -131,6 +204,7 @@
       <h1 class="tf-word">Tickflare</h1>
     </div>
     <span class="tf-date" data-draw="updated">—</span>
+    <div class="tf-clocks" data-draw="clocks" aria-label="Market clocks"></div>
     <p class="tf-verdict" data-read lang="en">Only India's breakout rule has held up: <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=NSE%20India" class="dash-skeleton">—</b> of 60 versions won twice, against <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=US" class="dash-skeleton">—</b> in the US and <b data-draw="val" data-source="bt_summary" data-field="both_pos" data-where="market=ASX" class="dash-skeleton">—</b> on the ASX.</p>
     <div class="tf-seg" role="group" aria-label="Market">
       <button type="button" data-mkt="" aria-pressed="true">All</button>
@@ -342,6 +416,25 @@ dash.draw('val', (el) => {
   el.textContent = x == null ? '—' : (TF.fmt[el.dataset.fmt] ? TF.fmt[el.dataset.fmt](x) : String(x));
   if (el.dataset.fmt === 'r' || el.dataset.fmt === 'spct') { el.classList.toggle('tf-up', x > 0); el.classList.toggle('tf-down', x < 0); }
 });
+
+dash.draw('clocks', (el) => {
+  // local time and open or closed by the clock (weekday hours only; exchange holidays are not known here)
+  const M = [['US', 'America/New_York', 570, 960], ['ASX', 'Australia/Sydney', 600, 960], ['NSE India', 'Asia/Kolkata', 555, 930]];
+  el.replaceChildren();
+  M.forEach(([mk, tz, open, close]) => {
+    const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach((x) => { p[x.type] = x.value; });
+    const mins = +p.hour * 60 + +p.minute;
+    const live = !['Sat', 'Sun'].includes(p.weekday) && mins >= open && mins < close;
+    const c = TF.el('div', 'tf-clock');
+    const top = TF.el('div', 'tf-clock-top'); const nm = TF.el('span'); const dot = TF.el('i', 'tf-dot'); dot.style.background = TF.COLOR[mk]; dot.style.marginRight = '6px';
+    nm.append(dot, mk);
+    top.append(nm, TF.el('span', 'tf-clock-state ' + (live ? 'open' : 'shut'), live ? 'OPEN' : 'CLOSED'));
+    c.append(top, TF.el('span', 'tf-clock-time', p.weekday + ' ' + p.hour + ':' + p.minute));
+    el.append(c);
+  });
+});
+setInterval(() => dash.draw('clocks'), 30000);
 
 dash.draw('updated', (el) => {
   const d = dash.data('markets');

@@ -116,6 +116,12 @@ until they share it.
 
 ## How to read it
 
+- **The look** is a night trading terminal: a dark glass layout with neon
+  edges, Orbitron and JetBrains Mono, and live clocks that say whether the US,
+  ASX and NSE are open by the clock (weekday hours; exchange holidays are not
+  known, so a holiday still shows OPEN). The theme is the second `<style>`
+  block in `page/index.html`; restyle there.
+
 - **Stocks to watch** ranks the daily scan's momentum setups by a fixed score
   out of 8 (in `shortlist.py`). In a market whose rule failed the test, each
   card says so in place of a plan.
